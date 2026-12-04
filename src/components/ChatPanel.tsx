@@ -8,38 +8,41 @@ import {
   MessageList,
   TypingIndicator,
 } from "@chatscope/chat-ui-kit-react";
-import UserAvatar from "./UserAvatar";
-import Dialog from "@mui/material/Dialog";
-import DialogTitle from "@mui/material/DialogTitle";
-import MarkdownMessage from "./MarkdownMessage.tsx";
-import { useChatStore } from "../chatStore/ChatStore";
-import DialogContent from "@mui/material/DialogContent";
-import DialogActions from "@mui/material/DialogActions";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import ListItemIcon from "@mui/material/ListItemIcon";
-import ListItemText from "@mui/material/ListItemText";
-import AttachFileIcon from "@mui/icons-material/AttachFile";
-import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import CheckIcon from "@mui/icons-material/Check";
-import useMediaQuery from "@mui/material/useMediaQuery";
-// import { SimorghIcon } from "../assets/icon/SimorghIcon";
-import { useLocation, useNavigate } from "react-router-dom";
-import { formatMessageTime } from "../utils/formatTimestamp";
-import { isBotConversation } from "../utils/botConversation";
-import { ChatServiceFacade } from "../xmpp/ChatServiceFacade";
-import CircularProgress from "@mui/material/CircularProgress";
-import React, { useEffect, useRef, useState, useMemo } from "react";
-import { leaveMobileChatHistory } from "../utils/mobileChatHistory";
 import {
   OcrRequestError,
   uploadImageForOcr,
   type OcrErrorCode,
 } from "../restClient/OcrClient";
-import type { MessageKey } from "../i18n/translations";
-import {SimorghLoader} from "./loading/SimorghLoader.tsx";
+import MathInput from "./MathInput";
+import UserAvatar from "./UserAvatar";
+import Menu from "@mui/material/Menu";
+import MathMessage from "./MathMessage";
+import Dialog from "@mui/material/Dialog";
+import MenuItem from "@mui/material/MenuItem";
 import MessageActions from "./MessageActions";
+import MarkdownMessage from "./MarkdownMessage";
+import CheckIcon from "@mui/icons-material/Check";
+import DialogTitle from "@mui/material/DialogTitle";
+import { useChatStore } from "../chatStore/ChatStore";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import type { MessageKey } from "../i18n/translations";
+import { SimorghLoader } from "./loading/SimorghLoader.tsx";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
+// import { SimorghIcon } from "../assets/icon/SimorghIcon";
+import { useLocation, useNavigate } from "react-router-dom";
+import { formatMessageTime } from "../utils/formatTimestamp";
+import { isBotConversation } from "../utils/botConversation";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import { ChatServiceFacade } from "../xmpp/ChatServiceFacade";
+import CircularProgress from "@mui/material/CircularProgress";
+import React, { useEffect, useRef, useState, useMemo } from "react";
+import { leaveMobileChatHistory } from "../utils/mobileChatHistory";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 
 const ocrErrorKeys: Record<OcrErrorCode, MessageKey> = {
   unsupportedImage: "chat.ocr.unsupportedImage",
@@ -75,6 +78,8 @@ export default function ChatPanel() {
   const location = useLocation();
 
   const [text, setText] = useState("");
+  const [formula, setFormula] = useState("");
+  const [mathMode, setMathMode] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<HTMLElement | null>(
@@ -125,7 +130,10 @@ export default function ChatPanel() {
   useEffect(() => {
     stopCamera();
     ocrRequestGenerationRef.current += 1;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setText("");
+    setFormula("");
+    setMathMode(false);
     setSelectedImage(null);
     setAttachmentDialogOpen(false);
     setMoreMenuAnchor(null);
@@ -207,11 +215,16 @@ export default function ChatPanel() {
   const isWaitingForReply = Boolean(
     conversation && isBotConversation(conversation) && waitingForBotReply,
   );
+  const canUseMathInput = Boolean(
+    conversation && isBotConversation(conversation),
+  );
+  const mathModeActive = canUseMathInput && mathMode;
 
   const handleSend = (
     value: string,
     textContent = value,
     innerText = textContent,
+    clearText = true,
   ) => {
     if (!conversation || ocrLoading) return;
     if (!innerText.trim()) return;
@@ -236,12 +249,23 @@ export default function ChatPanel() {
         );
       }
 
-      setText("");
+      if (clearText) setText("");
+      setFormula("");
+      setMathMode(false);
     } catch (error) {
       // Keep the draft if the XMPP socket dropped. Reconnect runs in the
       // client, and the user can retry once the connection is back.
       console.error("Message was not sent:", error);
     }
+  };
+
+  const sendDraft = (content: string) => {
+    if (mathModeActive) {
+      const latex = formula;
+      if (latex) handleSend(`$${latex}$`);
+      return;
+    }
+    handleSend(content);
   };
 
   const handleImageSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -462,15 +486,27 @@ export default function ChatPanel() {
                   position: "single",
                 }}
               >
-                {!isOutgoing && (
-                  <Message.CustomContent>
-                    <div className="incoming-message-content">
+                <Message.CustomContent>
+                  <div
+                    className={
+                      isOutgoing
+                        ? "outgoing-message-content"
+                        : "incoming-message-content"
+                    }
+                  >
+                    {isOutgoing || message.text.includes("$") ? (
+                      <MathMessage content={message.text} />
+                    ) : (
                       <MarkdownMessage content={message.text} />
+                    )}
+                    {!isOutgoing && (
                       <MessageActions text={message.text} sentTime={sentTime} />
-                    </div>
-                  </Message.CustomContent>
-                )}
-                {isOutgoing && sentTime ? <Message.Footer sentTime={sentTime} /> : null}
+                    )}
+                  </div>
+                </Message.CustomContent>
+                {isOutgoing && sentTime ? (
+                  <Message.Footer sentTime={sentTime} />
+                ) : null}
               </Message>
             );
           })}
@@ -501,24 +537,72 @@ export default function ChatPanel() {
               </button>
             </div>
           )}
+          {mathModeActive && formula && (
+            <div
+              className="chat-composer__preview chat-composer__preview--math"
+              aria-live="polite"
+              aria-label="پیش‌نمایش محاسبه"
+            >
+              <MathMessage content={`$${formula}$`} />
+            </div>
+          )}
           <div className="chat-composer__row">
-            <MessageInput
-              placeholder={t("chat.typeMessage")}
-              value={text}
-              onChange={setText}
-              sendOnReturnDisabled={true}
-              onSend={handleSend}
-              attachButton={true}
-              attachDisabled={ocrLoading}
-              sendDisabled={ocrLoading || !text.trim()}
-              onAttachClick={openMoreMenu}
-              className={[
-                "chat-message-input",
-                ocrLoading && "chat-message-input--loading",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            />
+            {canUseMathInput && (
+              <MathInput
+                active={mathModeActive}
+                value={formula}
+                onChange={setFormula}
+                onModeChange={(active) => {
+                  setMathMode(active);
+                  if (!active) setFormula("");
+                }}
+                onSend={(latex) => {
+                  const nextFormula = latex || formula;
+                  if (nextFormula) {
+                    const message = `$${nextFormula}$`;
+                    handleSend(message, message, message, false);
+                  }
+                }}
+              />
+            )}
+            {!mathModeActive ? (
+              <MessageInput
+                placeholder={t("chat.typeMessage")}
+                value={text}
+                onChange={setText}
+                sendOnReturnDisabled={false}
+                onSend={(value, textContent, innerText) =>
+                  sendDraft(innerText ?? textContent ?? value)
+                }
+                attachButton={true}
+                attachDisabled={ocrLoading}
+                sendDisabled={ocrLoading || !text.trim()}
+                onAttachClick={openMoreMenu}
+                className={[
+                  "chat-message-input",
+                  ocrLoading && "chat-message-input--loading",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              />
+            ) : (
+              <button
+                type="button"
+                className="math-mode-send"
+                aria-label="Send calculation"
+                title="Send calculation"
+                disabled={ocrLoading || !formula.trim()}
+                onClick={() => {
+                  const latex = formula;
+                  if (latex) {
+                    const message = `$${latex}$`;
+                    handleSend(message, message, message, false);
+                  }
+                }}
+              >
+                <SendRoundedIcon fontSize="small" aria-hidden="true" />
+              </button>
+            )}
             {!isMobileOrTablet && (
               <button
                 type="button"
