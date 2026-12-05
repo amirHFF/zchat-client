@@ -22,6 +22,7 @@ import MenuItem from "@mui/material/MenuItem";
 import MessageActions from "./MessageActions";
 import MarkdownMessage from "./MarkdownMessage";
 import CheckIcon from "@mui/icons-material/Check";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import DialogTitle from "@mui/material/DialogTitle";
 import { useChatStore } from "../chatStore/ChatStore";
 import ListItemIcon from "@mui/material/ListItemIcon";
@@ -220,6 +221,8 @@ export default function ChatPanel() {
     conversation && isBotConversation(conversation),
   );
   const mathModeActive = canUseMathInput && mathMode;
+  const hasMathFormula = Boolean(formula.trim() || mathExpression.trim());
+  const formulaOnlyDraft = !text.trim() && hasMathFormula;
 
   const handleSend = (
     value: string,
@@ -594,7 +597,8 @@ export default function ChatPanel() {
                 }
                 attachButton={true}
                 attachDisabled={ocrLoading}
-              sendDisabled={ocrLoading || !(text.trim() || formula.trim())}
+                sendButton={!formulaOnlyDraft}
+                sendDisabled={ocrLoading || !(text.trim() || hasMathFormula)}
                 onAttachClick={openMoreMenu}
                 className={[
                   "chat-message-input",
@@ -603,6 +607,18 @@ export default function ChatPanel() {
                   .filter(Boolean)
                   .join(" ")}
             />
+            {formulaOnlyDraft && (
+              <button
+                type="button"
+                className="math-mode-send"
+                aria-label="Send formula"
+                title="Send formula"
+                disabled={ocrLoading}
+                onClick={() => sendDraft(text)}
+              >
+                <SendRoundedIcon fontSize="small" aria-hidden="true" />
+              </button>
+            )}
             {!isMobileOrTablet && (
               <button
                 type="button"
