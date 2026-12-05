@@ -20,6 +20,7 @@
      the dark theme overrides them. */
   --panel: #ffffff;                       /* plain panels: headers, composer, sidebar, dialogs */
   --message-list-bg: #fbfafc;
+  --incoming-message-bg: var(--blue-soft);
   --fill-strong: var(--navy);             /* filled elements that carry light text */
   --fill-strongest: var(--navy-strong);
   --on-fill-strong: #ffffff;
@@ -81,6 +82,7 @@
 
   --panel: #172131;
   --message-list-bg: #111a28;
+  --incoming-message-bg: #253248;
   --fill-strong: #34476a;
   --fill-strongest: #2a3a55;
   --on-fill-strong: #ffffff;

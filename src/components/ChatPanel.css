@@ -97,7 +97,7 @@
 }
 
 .cs-message--incoming .cs-message__content {
-  background: var(--blue-soft) !important;
+  background: var(--incoming-message-bg) !important;
   color: var(--navy) !important;
   border: 1px solid var(--line) !important;
   border-radius: 14px 14px 14px 2px !important;
@@ -119,7 +119,7 @@
   max-width: 100%;
   box-sizing: border-box;
   padding: 8px 12px;
-  background: var(--blue-soft);
+  background: var(--incoming-message-bg);
   color: var(--navy);
   border: 1px solid var(--line);
   border-radius: 14px 14px 14px 2px;
