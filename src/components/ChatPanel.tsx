@@ -37,7 +37,6 @@ import AttachFileIcon from "@mui/icons-material/AttachFile";
 import { useLocation, useNavigate } from "react-router-dom";
 import { formatMessageTime } from "../utils/formatTimestamp";
 import { isBotConversation } from "../utils/botConversation";
-import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import { ChatServiceFacade } from "../xmpp/ChatServiceFacade";
 import CircularProgress from "@mui/material/CircularProgress";
 import React, { useEffect, useRef, useState, useMemo } from "react";
@@ -79,6 +78,7 @@ export default function ChatPanel() {
 
   const [text, setText] = useState("");
   const [formula, setFormula] = useState("");
+  const [mathExpression, setMathExpression] = useState("");
   const [mathMode, setMathMode] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
@@ -133,6 +133,7 @@ export default function ChatPanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setText("");
     setFormula("");
+    setMathExpression("");
     setMathMode(false);
     setSelectedImage(null);
     setAttachmentDialogOpen(false);
@@ -224,7 +225,6 @@ export default function ChatPanel() {
     value: string,
     textContent = value,
     innerText = textContent,
-    clearText = true,
   ) => {
     if (!conversation || ocrLoading) return;
     if (!innerText.trim()) return;
@@ -249,8 +249,9 @@ export default function ChatPanel() {
         );
       }
 
-      if (clearText) setText("");
+      setText("");
       setFormula("");
+      setMathExpression("");
       setMathMode(false);
     } catch (error) {
       // Keep the draft if the XMPP socket dropped. Reconnect runs in the
@@ -260,12 +261,15 @@ export default function ChatPanel() {
   };
 
   const sendDraft = (content: string) => {
-    if (mathModeActive) {
-      const latex = formula;
-      if (latex) handleSend(`$${latex}$`);
-      return;
-    }
-    handleSend(content);
+    const latex = formula || mathExpression;
+    const draft = latex
+      ? `${content}${content && !content.endsWith(" ") ? " " : ""}$${latex}$`
+      : content;
+    handleSend(draft);
+  };
+
+  const sendWithFormula = (content: string, latex: string) => {
+    handleSend(`${content}${content && !content.endsWith(" ") ? " " : ""}$${latex}$`);
   };
 
   const handleImageSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -537,21 +541,37 @@ export default function ChatPanel() {
               </button>
             </div>
           )}
-          {mathModeActive && formula && (
+          {(mathModeActive ? formula || mathExpression : mathExpression) && (
             <div
               className="chat-composer__preview chat-composer__preview--math"
               aria-live="polite"
               aria-label="پیش‌نمایش محاسبه"
             >
-              <MathMessage content={`$${formula}$`} />
+              <MathMessage content={`$${mathModeActive ? formula || mathExpression : mathExpression}$`} />
+              <button
+                type="button"
+                className="chat-composer__preview-clear"
+                aria-label="Clear formula"
+                title="Clear formula"
+                onClick={() => {
+                  setFormula("");
+                  setMathExpression("");
+                }}
+              >×</button>
             </div>
           )}
           <div className="chat-composer__row">
             {canUseMathInput && (
               <MathInput
                 active={mathModeActive}
+                previewVisible={Boolean(formula || mathExpression)}
                 value={formula}
                 onChange={setFormula}
+                onInsert={(latex) => {
+                  const match = latex.match(/^\$([\s\S]*)\$$/);
+                  setMathExpression(match?.[1] ?? latex);
+                  setFormula("");
+                }}
                 onModeChange={(active) => {
                   setMathMode(active);
                   if (!active) setFormula("");
@@ -559,14 +579,12 @@ export default function ChatPanel() {
                 onSend={(latex) => {
                   const nextFormula = latex || formula;
                   if (nextFormula) {
-                    const message = `$${nextFormula}$`;
-                    handleSend(message, message, message, false);
+                    sendWithFormula(text, nextFormula);
                   }
                 }}
               />
             )}
-            {!mathModeActive ? (
-              <MessageInput
+            <MessageInput
                 placeholder={t("chat.typeMessage")}
                 value={text}
                 onChange={setText}
@@ -576,7 +594,7 @@ export default function ChatPanel() {
                 }
                 attachButton={true}
                 attachDisabled={ocrLoading}
-                sendDisabled={ocrLoading || !text.trim()}
+              sendDisabled={ocrLoading || !(text.trim() || formula.trim())}
                 onAttachClick={openMoreMenu}
                 className={[
                   "chat-message-input",
@@ -584,25 +602,7 @@ export default function ChatPanel() {
                 ]
                   .filter(Boolean)
                   .join(" ")}
-              />
-            ) : (
-              <button
-                type="button"
-                className="math-mode-send"
-                aria-label="Send calculation"
-                title="Send calculation"
-                disabled={ocrLoading || !formula.trim()}
-                onClick={() => {
-                  const latex = formula;
-                  if (latex) {
-                    const message = `$${latex}$`;
-                    handleSend(message, message, message, false);
-                  }
-                }}
-              >
-                <SendRoundedIcon fontSize="small" aria-hidden="true" />
-              </button>
-            )}
+            />
             {!isMobileOrTablet && (
               <button
                 type="button"

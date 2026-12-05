@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
 
 declare module "react" {
   // React 19 exposes custom element typing through its JSX namespace.
@@ -16,13 +17,15 @@ declare module "react" {
 
 type Props = {
   active: boolean;
+  previewVisible: boolean;
   value: string;
   onChange: (value: string) => void;
+  onInsert: (latex: string) => void;
   onSend: (latex?: string) => void;
   onModeChange: (active: boolean) => void;
 };
 
-export default function MathInput({ active, value, onChange, onSend, onModeChange }: Props) {
+export default function MathInput({ active, previewVisible, value, onChange, onInsert, onSend, onModeChange }: Props) {
   const fieldRef = useRef<HTMLElement | null>(null);
   const keyboardContainerRef = useRef<HTMLDivElement | null>(null);
   const mathLiveReadyRef = useRef<Promise<void> | null>(null);
@@ -35,6 +38,13 @@ export default function MathInput({ active, value, onChange, onSend, onModeChang
         .then(() => undefined);
     }
     return mathLiveReadyRef.current;
+  };
+
+  const insertFormula = () => {
+    const field = fieldRef.current as (HTMLElement & { value: string }) | null;
+    const latex = field?.value?.trim() ? field.value : value;
+    if (!latex.trim()) return;
+    onInsert(`$${latex}$`);
   };
 
   useEffect(() => {
@@ -69,7 +79,7 @@ export default function MathInput({ active, value, onChange, onSend, onModeChang
   }, [active]);
 
   return (
-    <div className="math-input">
+    <div className={`math-input${previewVisible ? " math-input--above-preview" : ""}`}>
       <button
         type="button"
         className="math-input__toggle"
@@ -111,6 +121,7 @@ export default function MathInput({ active, value, onChange, onSend, onModeChang
           }}
         />
         <div className="math-input__toolbar">
+          <button type="button" className="math-input__insert" aria-label="Insert formula" title="Insert formula" onPointerDown={(event) => event.preventDefault()} onClick={insertFormula}><FunctionsOutlinedIcon fontSize="small" aria-hidden="true" /></button>
           <button type="button" className="math-input__close" aria-label="بستن ویرایشگر فرمول" title="بستن ویرایشگر فرمول" onPointerDown={(event) => event.preventDefault()} onClick={() => onModeChange(false)}>×</button>
         </div>
         <div ref={keyboardContainerRef} className="math-input__keyboard" />

@@ -168,18 +168,18 @@
 .math-input__toggle:focus-visible,
 .math-input__editor button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .math-input__editor { position: absolute; z-index: 20; bottom: calc(100% + 8px); inset-inline-start: 0; display: flex; width: min(420px, 85vw); max-height: min(65vh, 560px); flex-wrap: wrap; gap: 8px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 26px rgb(23 36 58 / 16%); }
+.math-input--above-preview .math-input__editor { bottom: calc(100% + 64px); }
 .math-input__editor math-field { flex: 1 0 100%; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; direction: ltr; }
 .math-input__toolbar { display: flex; flex: 1 0 100%; align-items: center; justify-content: flex-end; gap: 8px; }
 .math-input__keyboard { flex: 1 0 100%; height: 0; max-height: min(38vh, 320px); overflow: auto; overscroll-behavior: contain; transition: height 160ms ease; }
 .math-input__editor button { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--navy); font-size: 19px; cursor: pointer; }
+.math-input__editor .math-input__insert svg { width: 20px; height: 20px; }
 .math-input__editor .math-input__close { margin-inline-start: auto; }
 .chat-composer__preview { max-height: 90px; overflow: auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--navy); font-size: 13px; overflow-wrap: anywhere; }
-.chat-composer__preview--math { min-height: 48px; display: flex; align-items: center; justify-content: center; background: #fff9ef; font-size: 18px; }
-.math-mode-send { appearance: none; box-sizing: border-box; display: grid; width: 38px; min-width: 38px; max-width: 38px; height: 38px; flex: 0 0 38px; place-items: center; align-self: flex-end; margin: 0 2px 2px; padding: 0; border: 0; border-radius: 50%; background: var(--teal); color: #fff; cursor: pointer; transition: background-color 140ms ease, transform 140ms ease; }
-.math-mode-send:hover:not(:disabled) { transform: translateY(-1px); background: var(--navy); }
-.math-mode-send:disabled { opacity: 0.45; cursor: not-allowed; }
-.math-mode-send svg { display: block; width: 20px; height: 20px; }
-.math-mode-send:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.chat-composer__preview--math { position: relative; min-height: 48px; display: flex; align-items: center; justify-content: center; background: #fff9ef; font-size: 18px; }
+.chat-composer__preview-clear { position: absolute; inset-inline-end: 8px; display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--text-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
+.chat-composer__preview-clear:hover { border-color: var(--teal); color: var(--navy); }
+.chat-composer__preview-clear:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .math-message__inline { direction: ltr; unicode-bidi: isolate; }
 .math-message__display { display: block; overflow-x: auto; direction: ltr; unicode-bidi: isolate; }
 
