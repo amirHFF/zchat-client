@@ -181,7 +181,26 @@
 .math-input__editor button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .math-input__editor { position: absolute; z-index: 20; bottom: calc(100% + 8px); inset-inline-start: 0; display: flex; width: min(420px, 85vw); max-height: min(65vh, 560px); flex-wrap: wrap; gap: 8px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 26px rgb(23 36 58 / 16%); }
 .math-input--above-preview .math-input__editor { bottom: calc(100% + 64px); }
-.math-input__editor math-field { flex: 1 0 100%; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--navy); direction: ltr; }
+.math-input__editor math-field {
+  /* MathLive picks its selection/caret/highlight colours from the OS
+     `prefers-color-scheme`, not from the app's [data-color-theme]. When the two
+     disagree (dark app on a light OS, or the reverse) its defaults clash with our
+     text colour: a fraction being edited turns into a solid near-white block in the
+     dark theme, and its contents vanish on a dark-grey highlight in light themes.
+     Driving MathLive's public variables from the theme tokens keeps them in step. */
+  --caret-color: var(--teal);
+  --selection-color: var(--navy);
+  --selection-background-color: color-mix(in srgb, var(--blue) 28%, var(--surface));
+  --contains-highlight-color: var(--teal);
+  --contains-highlight-background-color: color-mix(in srgb, var(--blue) 10%, var(--surface));
+  --highlight-text: color-mix(in srgb, var(--blue) 10%, transparent);
+  --text-highlight-background-color: color-mix(in srgb, var(--blue) 10%, transparent);
+  --placeholder-color: var(--text-secondary);
+  --placeholder-opacity: 0.7;
+  --smart-fence-color: currentColor;
+  --latex-color: var(--blue);
+  flex: 1 0 100%; min-height: 48px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--navy); direction: ltr;
+}
 .math-input__toolbar { display: flex; flex: 1 0 100%; align-items: center; justify-content: flex-end; gap: 8px; }
 .math-input__keyboard {
   --keyboard-background: var(--surface);
@@ -205,12 +224,24 @@
   --keycap-primary-background: var(--teal);
   --keycap-primary-background-hover: var(--navy);
   --keycap-primary-text: var(--on-fill-strong);
+  /* Keep MathLive's own keyboard layout left-to-right inside the RTL composer. */
+  direction: ltr;
   flex: 1 0 100%;
   height: 0;
   max-height: min(38vh, 320px);
   overflow: auto;
   overscroll-behavior: contain;
   transition: height 160ms ease;
+}
+.math-input__editor math-field::part(ui-menu-container) {
+  /* MathLive's ☰ menu (and its submenus) is a [popover] inside the math-field's
+     shadow root. The UA popover style gives it `inset: 0`, and MathLive only
+     overrides the inline-start side (`left` here, since the field is LTR).
+     A top-layer element's containing block is the viewport, which follows
+     <html dir>, so on an RTL page the browser drops `left` and keeps `right: 0`,
+     pinning the menu to the right edge. Clearing the end side leaves MathLive's
+     coordinate as the only horizontal constraint, in either page direction. */
+  inset-inline-end: auto;
 }
 .math-input__editor button { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--navy); font-size: 19px; cursor: pointer; }
 .math-input__editor .math-input__insert svg { width: 20px; height: 20px; }
