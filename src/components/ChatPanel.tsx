@@ -43,6 +43,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { leaveMobileChatHistory } from "../utils/mobileChatHistory";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
+import MicIcon from "@mui/icons-material/Mic";
+import StopIcon from "@mui/icons-material/Stop";
+import { useVoiceTranscription } from "../hooks/useVoiceTranscription";
 
 const ocrErrorKeys: Record<OcrErrorCode, MessageKey> = {
   unsupportedImage: "chat.ocr.unsupportedImage",
@@ -78,6 +81,10 @@ export default function ChatPanel() {
   const location = useLocation();
 
   const [text, setText] = useState("");
+  const voice = useVoiceTranscription((transcribed) => {
+    setText((current) => `${current}${current && !current.endsWith(" ") ? " " : ""}${transcribed}`);
+    requestAnimationFrame(() => chatPanelRef.current?.querySelector<HTMLElement>(".cs-message-input__content-editor")?.focus());
+  });
   const [formula, setFormula] = useState("");
   const [mathExpression, setMathExpression] = useState("");
   const [mathMode, setMathMode] = useState(false);
@@ -607,6 +614,10 @@ export default function ChatPanel() {
                   .filter(Boolean)
                   .join(" ")}
             />
+            <button type="button" className={`voice-record-button${voice.recording ? " voice-record-button--recording" : ""}`} aria-label={voice.recording ? "Stop recording" : "Record voice message"} title={voice.error || (voice.loading ? "Transcribing…" : voice.recording ? "Stop recording" : "Record voice message")} disabled={voice.loading || ocrLoading || isWaitingForReply} onClick={() => void voice.toggle()}>
+              {voice.loading ? <CircularProgress size={18} color="inherit" /> : voice.recording ? <StopIcon fontSize="small" /> : <MicIcon fontSize="small" />}
+            </button>
+            {voice.error && <span role="alert" className="voice-record-error">{voice.error}</span>}
             {formulaOnlyDraft && (
               <button
                 type="button"

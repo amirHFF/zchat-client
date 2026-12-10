@@ -154,30 +154,158 @@
 
 /* ---------- Composer: book search notice + input row ---------- */
 .chat-composer {
+  /* One size for every control in the row, so buttons, the text field and
+     the book search pill all line up on the same baseline. */
+  --composer-control: 40px;
+  --composer-icon: 20px;
+  --composer-danger: #d92d20;
+
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
   margin-top: auto;
-  padding: 10px 16px 12px;
+  padding: 10px 16px max(12px, env(safe-area-inset-bottom));
   background: var(--panel);
   border-top: 1px solid var(--line);
 }
 
 .chat-composer__row {
-  /* Keep the tool order stable in both languages: menu left, send button right. */
+  /* Keep the tool order stable in both languages:
+     formula + menu on the left, text field, then mic, book search and Send. */
+  position: relative;
   direction: ltr;
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
+/* ---------- Composer buttons: one shared shape ----------
+   Secondary: formula, menu (⋮), mic — outlined circle.
+   Primary:   Send / formula Send — filled accent circle. */
+.chat-composer .math-input__toggle,
+.chat-composer .cs-message-input__tools .cs-button,
+.chat-composer .voice-record-button,
+.chat-composer .math-mode-send {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--composer-control);
+  width: var(--composer-control);
+  min-width: var(--composer-control);
+  height: var(--composer-control);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text-secondary) !important;
+  font: 700 14px/1 var(--font-body);
+  opacity: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+}
+
+.chat-composer .math-input__toggle:hover,
+.chat-composer .math-input__toggle[aria-expanded="true"],
+.chat-composer .cs-message-input__tools .cs-button:hover:not(:disabled),
+.chat-composer .voice-record-button:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--navy) !important;
+  opacity: 1;
+}
+
+.chat-composer .math-input__toggle:focus-visible,
+.chat-composer .cs-message-input__tools .cs-button:focus-visible,
+.chat-composer .voice-record-button:focus-visible,
+.chat-composer .math-mode-send:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.chat-composer .cs-message-input__tools .cs-button:disabled,
+.chat-composer .voice-record-button:disabled,
+.chat-composer .math-mode-send:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat-composer .cs-message-input__tools .cs-button > svg,
+.chat-composer .voice-record-button > svg,
+.chat-composer .math-mode-send > svg {
+  display: block;
+  width: var(--composer-icon);
+  height: var(--composer-icon);
+}
+
+/* Primary: Send. */
+.chat-composer .cs-message-input__tools .cs-button--send,
+.chat-composer .math-mode-send {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on-fill-strong) !important;
+}
+
+.chat-composer .cs-message-input__tools .cs-button--send:hover:not(:disabled),
+.chat-composer .math-mode-send:hover:not(:disabled) {
+  border-color: var(--fill-strong);
+  background: var(--fill-strong);
+  color: var(--on-fill-strong) !important;
+}
+
+/* Nothing to send yet: a quiet, neutral circle instead of a faded accent. */
+.chat-composer .cs-message-input__tools .cs-button--send:disabled {
+  border-color: var(--line);
+  background: var(--surface-muted);
+  color: var(--text-secondary) !important;
+  opacity: 0.7;
+}
+
+.chat-composer .cs-message-input__tools .cs-button--send > svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Voice recording ---------- */
+.chat-composer__row > .voice-record-button { order: 1; }
+
+.chat-composer .voice-record-button--recording,
+.chat-composer .voice-record-button--recording:hover:not(:disabled) {
+  border-color: var(--composer-danger);
+  background: var(--composer-danger);
+  color: #fff !important;
+  animation: voice-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes voice-pulse { to { box-shadow: 0 0 0 5px rgb(217 45 32 / 20%); } }
+
+/* Shown above the row, aligned with the mic on the right. */
+.chat-composer__row > .voice-record-error {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  right: 0;
+  max-width: min(320px, 100%);
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--composer-danger) 40%, var(--line));
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--composer-danger);
+  font: 500 12px/1.4 var(--font-body);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+  pointer-events: none;
+}
+
 .math-input { position: relative; flex: 0 0 auto; align-self: flex-end; }
-.math-input__toggle { width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--navy); font-size: 14px; font-weight: 700; cursor: pointer; }
-.math-input__toggle:hover,
-.math-input__toggle[aria-expanded="true"] { border-color: var(--teal); background: var(--teal-soft); color: var(--navy); }
-.math-input__toggle:focus-visible,
+.math-input__toggle { letter-spacing: -0.3px; white-space: nowrap; }
 .math-input__editor button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .math-input__editor { position: absolute; z-index: 20; bottom: calc(100% + 8px); inset-inline-start: 0; display: flex; width: min(420px, 85vw); max-height: min(65vh, 560px); flex-wrap: wrap; gap: 8px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 26px rgb(23 36 58 / 16%); }
 .math-input--above-preview .math-input__editor { bottom: calc(100% + 64px); }
@@ -220,11 +348,8 @@
 .chat-composer__preview-clear { position: absolute; inset-inline-end: 8px; display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--text-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
 .chat-composer__preview-clear:hover { border-color: var(--teal); color: var(--navy); }
 .chat-composer__preview-clear:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
-.math-mode-send { appearance: none; box-sizing: border-box; display: grid; width: 38px; min-width: 38px; max-width: 38px; height: 38px; flex: 0 0 38px; place-items: center; align-self: flex-end; margin: 0 2px 2px; padding: 0; border: 0; border-radius: 50%; background: var(--teal); color: #fff; cursor: pointer; transition: background-color 140ms ease, transform 140ms ease; }
-.math-mode-send:hover:not(:disabled) { transform: translateY(-1px); background: var(--navy); }
-.math-mode-send:disabled { opacity: 0.45; cursor: not-allowed; }
-.math-mode-send svg { display: block; width: 20px; height: 20px; }
-.math-mode-send:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+/* Formula-only draft: this button stands in for Send, so it sits where Send does. */
+.chat-composer__row > .math-mode-send { order: 2; }
 .math-message__inline { direction: ltr; unicode-bidi: isolate; }
 .math-message__display { display: block; overflow-x: auto; direction: ltr; unicode-bidi: isolate; }
 
@@ -237,6 +362,15 @@
 .chat-composer .cs-message-input__tools {
   flex: 0 0 auto;
   align-self: flex-end;
+  gap: 0;
+}
+
+.chat-composer .math-input,
+.chat-composer .voice-record-button,
+.chat-composer .math-mode-send,
+.chat-composer .book-search-toggle {
+  flex-shrink: 0;
+  align-self: flex-end;
 }
 
 .chat-composer .cs-message-input__tools:last-child {
@@ -247,20 +381,29 @@
   order: 1;
 }
 
+/* Text field: same height as the buttons (9 + 20 + 9 + 2px border = 40px),
+   rounded to match their circles, and grows upward up to five lines. */
 .chat-composer .cs-message-input__content-editor-wrapper {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: var(--composer-control);
   margin: 0 !important;
-  padding: 7px 12px !important;
+  padding: 9px 16px !important;
   background: var(--bg) !important;
-  border-radius: 12px !important;
+  border-radius: calc(var(--composer-control) / 2) !important;
   border: 1px solid var(--line) !important;
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.chat-composer .cs-message-input__content-editor-wrapper:focus-within {
+  border-color: color-mix(in srgb, var(--teal) 60%, var(--line)) !important;
+}
+
 .chat-composer .cs-message-input__content-editor-container {
+  min-height: 20px !important;
+  max-height: 100px !important;
   font-size: 14px !important;
-  max-height: 6.75em !important;
+  line-height: 20px !important;
 }
 
 /* Book search on: the text field picks up the accent too. */
@@ -270,16 +413,19 @@
 }
 
 /* ---------- Book search toggle ---------- */
+/* Same outline, fill and height as the round buttons, stretched into a pill. */
 .book-search-toggle {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
-  height: 38px;
-  padding: 0 10px 0 9px;
-  border: 1.5px dashed color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  height: var(--composer-control, 40px);
+  margin: 0;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: transparent;
+  background: var(--bg);
   color: var(--text-secondary);
   font: 600 12.5px var(--font-body);
   white-space: nowrap;
@@ -303,8 +449,15 @@
   outline-offset: 2px;
 }
 
+.book-search-toggle > svg {
+  width: var(--composer-icon, 20px);
+  height: var(--composer-icon, 20px);
+  flex-shrink: 0;
+}
+
 .book-search-toggle__state {
-  padding: 1px 7px;
+  padding: 4px 9px;
+  line-height: 1;
   border-radius: 999px;
   background: var(--surface-muted);
   color: var(--text-secondary);
@@ -315,7 +468,7 @@
 }
 
 .book-search-toggle--on {
-  border: 1.5px solid var(--teal);
+  border: 1px solid var(--teal);
   background: var(--teal);
   color: #ffffff;
   box-shadow: 0 0 0 3px var(--teal-soft), 0 6px 16px color-mix(in srgb, var(--teal) 35%, transparent);
@@ -393,34 +546,57 @@
   outline-offset: 2px;
 }
 
-/* Phones: tighter composer padding. */
-@media (max-width: 640px) {
-  .chat-composer {
-    padding: 8px 10px 10px;
-  }
-}
-
-/* Phones and tablets: flat, Telegram-style input — one rounded box holding the
-   menu button, the text field and a round Send button. The breakpoint matches
-   isMobileOrTablet in ChatPanel.tsx, where the book search toggle moves into
-   the "more options" menu. */
+/* Phones and tablets: flat, Telegram-style input — one rounded box holding
+   every control. Inside the box the secondary buttons lose their outline
+   (the box already frames them); Send stays a filled circle. The breakpoint
+   matches isMobileOrTablet in ChatPanel.tsx, where the book search toggle
+   moves into the "more options" menu. */
 @media (max-width: 1024px) {
   .chat-composer {
+    --composer-control: 38px;
     border-top: 0;
   }
 
   .chat-composer__row {
     gap: 2px;
-    padding: 4px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--composer-control) / 2 + 4px);
     background: var(--bg);
-    border-radius: 22px;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
-  .chat-composer .cs-message-input__content-editor-wrapper {
-    padding: 8px 4px !important;
+  .chat-composer__row:focus-within {
+    border-color: color-mix(in srgb, var(--teal) 60%, var(--line));
+  }
+
+  /* 9 + 20 + 9 = 38px, the height of the buttons beside it. */
+  .chat-composer .cs-message-input__content-editor-wrapper,
+  .chat-composer .cs-message-input__content-editor-wrapper:focus-within {
+    min-height: var(--composer-control);
+    padding: 9px 6px !important;
     background: transparent !important;
     border: 0 !important;
     border-radius: 0 !important;
+  }
+
+  .chat-composer .math-input__toggle,
+  .chat-composer .cs-message-input__tools .cs-button:not(.cs-button--send),
+  .chat-composer .voice-record-button:not(.voice-record-button--recording) {
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .chat-composer .math-input__toggle:hover,
+  .chat-composer .math-input__toggle[aria-expanded="true"],
+  .chat-composer .cs-message-input__tools .cs-button:not(.cs-button--send):hover:not(:disabled),
+  .chat-composer .voice-record-button:not(.voice-record-button--recording):hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--teal-soft);
+  }
+
+  .chat-composer .cs-message-input__tools .cs-button--send:disabled {
+    border-color: transparent;
   }
 
   /* Book search on: the accent moves from the text field to the whole box. */
@@ -429,23 +605,8 @@
   }
 
   .chat-composer--book-search .chat-composer__row {
-    box-shadow: inset 0 0 0 1.5px var(--teal);
-  }
-
-  .chat-composer .cs-message-input__tools .cs-button {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    margin: 0;
-    padding: 0;
-    border-radius: 50%;
-  }
-
-  .chat-composer .cs-message-input__tools .cs-button--send {
-    background: var(--teal);
-    color: #ffffff !important;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px var(--teal-soft);
   }
 
   .math-input__editor math-field::part(virtual-keyboard-toggle),
@@ -458,13 +619,45 @@
   }
 }
 
+/* Phones: tighter padding, and 16px text so iOS doesn't zoom in on focus. */
+@media (max-width: 640px) {
+  .chat-composer {
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .chat-composer .cs-message-input__content-editor-container {
+    font-size: 16px !important;
+  }
+}
+
+/* Very narrow phones: keep every control, just a little smaller. */
+@media (max-width: 360px) {
+  .chat-composer {
+    --composer-control: 36px;
+    --composer-icon: 19px;
+    padding-inline: 6px;
+  }
+
+  /* 8 + 20 + 8 = 36px. */
+  .chat-composer .cs-message-input__content-editor-wrapper,
+  .chat-composer .cs-message-input__content-editor-wrapper:focus-within {
+    padding: 8px 4px !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .book-search-toggle,
+  .chat-composer__row,
+  .chat-composer .math-input__toggle,
+  .chat-composer .cs-message-input__tools .cs-button,
+  .chat-composer .voice-record-button,
+  .chat-composer .math-mode-send,
   .chat-composer .cs-message-input__content-editor-wrapper {
     transition: none;
   }
 
-  .book-search-toggle--on {
+  .book-search-toggle--on,
+  .chat-composer .voice-record-button--recording {
     animation: none;
   }
 }
@@ -506,15 +699,16 @@
   position: relative;
 }
 
-.chat-message-input .cs-button--attachment svg {
+.chat-message-input .cs-button--attachment svg,
+.chat-composer .chat-message-input .cs-button--attachment > svg {
   display: none;
 }
 
 .chat-message-input .cs-button--attachment::before {
   content: "";
   display: block;
-  width: 22px;
-  height: 22px;
+  width: var(--composer-icon, 20px);
+  height: var(--composer-icon, 20px);
   background-color: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
