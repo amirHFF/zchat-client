@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "SimorQ Chat",
+  "short_name": "SimorQ",
+  "description": "SimorQ chat",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101a2b",
+  "theme_color": "#101a2b",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

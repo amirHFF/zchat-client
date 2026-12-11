@@ -1,0 +1,4 @@
+.pwa-install { position: fixed; z-index: 1500; inset-inline: 16px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 12px; max-width: 520px; margin-inline: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text-primary, var(--navy)); box-shadow: 0 8px 28px rgb(0 0 0 / 22%); font: 14px var(--font-body); }
+.pwa-install > span:first-child { flex: 1; }
+.pwa-install button { padding: 7px 12px; border: 0; border-radius: 8px; background: var(--teal); color: white; font: inherit; cursor: pointer; }
+.pwa-install .pwa-install__close { padding: 2px 8px; background: transparent; color: inherit; font-size: 20px; }
