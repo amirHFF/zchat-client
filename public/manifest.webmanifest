@@ -9,6 +9,6 @@
   "background_color": "#101a2b",
   "theme_color": "#101a2b",
   "icons": [
-    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/simorgh-pwa.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

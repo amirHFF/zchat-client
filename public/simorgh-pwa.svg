@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="60" cy="54" r="72"><stop stop-color="#17133a"/><stop offset="1" stop-color="#06071a"/></radialGradient>
+    <radialGradient id="halo"><stop stop-color="#ffd86b" stop-opacity=".42"/><stop offset=".5" stop-color="#ff5fa2" stop-opacity=".16"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wing" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#7c4dff"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <linearGradient id="wingEdge" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ddd6fe"/><stop offset="1" stop-color="#cffafe"/></linearGradient>
+    <linearGradient id="covert" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff5fa2"/><stop offset="1" stop-color="#ffd86b"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#67e8f9"/><stop offset=".55" stop-color="#3b82f6"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+    <linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="60" y1="76" x2="60" y2="108"><stop stop-color="#8b5cf6"/><stop offset=".4" stop-color="#22d3ee"/><stop offset=".8" stop-color="#ff5fa2"/><stop offset="1" stop-color="#ffd86b"/></linearGradient>
+    <linearGradient id="crest" gradientUnits="userSpaceOnUse" x1="60" y1="32" x2="60" y2="15"><stop stop-color="#ffd86b"/><stop offset="1" stop-color="#ff5fa2"/></linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="27" fill="url(#bg)"/>
+  <circle cx="60" cy="56" r="44" fill="url(#halo)"/>
+  <g transform="translate(60 60) scale(1.1) translate(-60 -62)">
+    <g fill="none" stroke="url(#tail)" stroke-width="4" stroke-linecap="round">
+      <path d="M60 76C54 88 66 96 60 106"/>
+      <path d="M59 76C52 86 46 92 47 102"/>
+      <path d="M61 76C68 86 74 92 73 102"/>
+    </g>
+    <circle cx="60" cy="108" r="3" fill="#ffd86b"/>
+    <circle cx="47" cy="104" r="2.6" fill="#ff5fa2"/>
+    <circle cx="73" cy="104" r="2.6" fill="#ff5fa2"/>
+    <g fill="url(#wing)" stroke="url(#wingEdge)" stroke-width=".8" stroke-linejoin="round">
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(64) scale(0.62)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(46) scale(0.82)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(28) scale(0.98)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(10) scale(1)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(-8) scale(0.88)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(-24) scale(0.68)"/>
+    </g>
+    <g fill="url(#covert)">
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(56) scale(0.46)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(36) scale(0.55)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(16) scale(0.58)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(-2) scale(0.55)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(54 52) rotate(-18) scale(0.45)"/>
+    </g>
+    <g fill="url(#wing)" stroke="url(#wingEdge)" stroke-width=".8" stroke-linejoin="round">
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(64) scale(0.62)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(46) scale(0.82)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(28) scale(0.98)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(10) scale(1)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(-8) scale(0.88)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(-24) scale(0.68)"/>
+    </g>
+    <g fill="url(#covert)">
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(56) scale(0.46)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(36) scale(0.55)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(16) scale(0.58)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(-2) scale(0.55)"/>
+      <path d="M0 0C-8-5-24-6-40 1C-24 6-8 5 0 0Z" transform="translate(66 52) scale(-1 1) rotate(-18) scale(0.45)"/>
+    </g>
+    <path d="M60 40C69 46 70 64 60 78C50 64 51 46 60 40Z" fill="url(#body)" stroke="#cffafe" stroke-width=".6" stroke-opacity=".6"/>
+    <g fill="none" stroke="url(#crest)" stroke-width="2.3" stroke-linecap="round">
+      <path d="M60 32C60 26 58 23 54 21"/><path d="M60 32C60 25 60 21 60 16"/><path d="M60 32C61 26 64 23 68 21"/>
+    </g>
+    <circle cx="54" cy="21" r="1.9" fill="#ffd86b"/><circle cx="60" cy="15.5" r="2" fill="#ff5fa2"/><circle cx="68" cy="21" r="1.9" fill="#ffd86b"/>
+    <circle cx="60" cy="37" r="5.6" fill="url(#body)" stroke="#cffafe" stroke-width=".6" stroke-opacity=".6"/>
+    <path d="M58.2 39.6 60 44.4l1.8-4.8z" fill="#ffd86b"/>
+    <circle cx="57.8" cy="36" r="1.2" fill="#fff"/><circle cx="62.2" cy="36" r="1.2" fill="#fff"/>
+    <circle cx="58" cy="36.1" r=".6" fill="#1e1b4b"/><circle cx="62" cy="36.1" r=".6" fill="#1e1b4b"/>
+  </g>
+</svg>

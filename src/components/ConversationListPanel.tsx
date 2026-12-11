@@ -24,7 +24,6 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { XmppClient } from "../xmpp/XmppClient";
 import IconButton from "@mui/material/IconButton";
 import { useChatStore } from "../chatStore/ChatStore";
-import { SimorghIcon } from "../assets/icon/SimorghIcon";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { NewConversationTab } from "./NewConversation";
 import React, { useEffect, useMemo, useState } from "react";
@@ -416,9 +415,7 @@ export default function ConversationListPanel({
           <span className="mark-monogram">S</span>
         </div> */}
         <div className="mark" aria-label="Simorq">
-          <span className="mark-monogram">
-            <SimorghIcon />
-          </span>
+          <img className="sidebar-brand-icon" src="/simorgh-pwa.svg" alt="" />
         </div>
         <div className="title">{t("brand.name")}</div>
         <LanguageSwitch className="sidebar-lang-switch" />
