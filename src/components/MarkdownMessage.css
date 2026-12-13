@@ -364,6 +364,14 @@
 }
  */
 
+.md-message .katex { direction: ltr; unicode-bidi: isolate; }
+.md-message .katex-display {
+  direction: ltr;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
 /* ---------- Dark theme ---------- */
 :root[data-color-theme="dark"] .md-table-expand {
   background: var(--surface-muted);

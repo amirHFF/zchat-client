@@ -59,6 +59,7 @@ const ocrErrorKeys: Record<OcrErrorCode, MessageKey> = {
   unknown: "chat.ocr.unknownError",
 };
 
+
 type ChatComposerProps = React.HTMLAttributes<HTMLDivElement> & {
   /** Read by chatscope's ChatContainer so this wrapper renders in the input slot. */
   as?: unknown;
@@ -501,25 +502,13 @@ export default function ChatPanel() {
                 }}
               >
                 <Message.CustomContent>
-                  <div
-                    className={
-                      isOutgoing
-                        ? "outgoing-message-content"
-                        : "incoming-message-content"
-                    }
-                  >
-                    {isOutgoing || message.text.includes("$") ? (
-                      <MathMessage content={message.text} />
-                    ) : (
-                      <MarkdownMessage content={message.text} />
-                    )}
-                    {!isOutgoing && (
-                      <MessageActions text={message.text} sentTime={sentTime} />
-                    )}
+                  <div className={isOutgoing ? "outgoing-message-content" : "incoming-message-content"}>
+                    <MarkdownMessage content={message.text}/>
+                    {!isOutgoing && <MessageActions text={message.text} sentTime={sentTime}/>}
                   </div>
                 </Message.CustomContent>
                 {isOutgoing && sentTime ? (
-                  <Message.Footer sentTime={sentTime} />
+                    <Message.Footer sentTime={sentTime}/>
                 ) : null}
               </Message>
             );
