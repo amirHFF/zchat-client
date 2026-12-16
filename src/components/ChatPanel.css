@@ -277,6 +277,43 @@
 /* ---------- Voice recording ---------- */
 .chat-composer__row > .voice-record-button { order: 1; }
 
+.chat-composer__row--voice-active > .voice-record-button { display: none; }
+
+.voice-composer {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--composer-control);
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--composer-control) / 2);
+  background: var(--bg);
+  color: var(--text-secondary);
+}
+
+.voice-composer audio { display: none; }
+.voice-composer__time { flex: 0 0 auto; color: var(--text-secondary); font: 600 12px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.voice-recording-indicator { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--composer-danger); animation: voice-dot 1s ease-in-out infinite; }
+.voice-waveform { display: flex; align-items: center; justify-content: center; gap: 2px; flex: 1 1 auto; min-width: 20px; height: 30px; overflow: hidden; }
+.voice-waveform > span { width: 3px; flex: 1 1 3px; max-width: 5px; min-height: 4px; border-radius: 3px; background: var(--teal); transition: height 80ms linear, background-color 120ms ease; }
+.voice-waveform--preview > span { background: var(--line); transition: background-color 120ms ease; }
+.voice-waveform--preview > span.is-played { background: var(--teal); }
+.voice-composer__button { appearance: none; display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.voice-composer__button:hover:not(:disabled) { background: var(--teal-soft); color: var(--navy); }
+.voice-composer__button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.voice-composer__button:disabled { opacity: 0.5; cursor: not-allowed; }
+.voice-composer__button--cancel { color: var(--composer-danger); }
+.voice-composer__button--stop { background: var(--composer-danger); color: #fff; }
+.voice-composer__button--stop:hover:not(:disabled) { background: var(--composer-danger); color: #fff; }
+.voice-composer__button--confirm { background: var(--teal); color: var(--on-fill-strong); }
+.voice-composer__button--confirm:hover:not(:disabled) { background: var(--fill-strong); color: var(--on-fill-strong); }
+@keyframes voice-dot { 50% { opacity: 0.35; } }
+
+.chat-composer__row--voice-active .voice-record-error { bottom: calc(100% + 6px); }
+
 .chat-composer .voice-record-button--recording,
 .chat-composer .voice-record-button--recording:hover:not(:disabled) {
   border-color: var(--composer-danger);
@@ -682,13 +719,16 @@
   .chat-composer .math-input__toggle,
   .chat-composer .cs-message-input__tools .cs-button,
   .chat-composer .voice-record-button,
+  .voice-composer__button,
+  .voice-waveform > span,
   .chat-composer .math-mode-send,
   .chat-composer .cs-message-input__content-editor-wrapper {
     transition: none;
   }
 
   .book-search-toggle--on,
-  .chat-composer .voice-record-button--recording {
+  .chat-composer .voice-record-button--recording,
+  .voice-recording-indicator {
     animation: none;
   }
 }

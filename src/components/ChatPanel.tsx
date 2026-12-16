@@ -45,6 +45,9 @@ import { leaveMobileChatHistory } from "../utils/mobileChatHistory";
 import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
 import MicIcon from "@mui/icons-material/Mic";
 import StopIcon from "@mui/icons-material/Stop";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import PauseIcon from "@mui/icons-material/Pause";
+import CloseIcon from "@mui/icons-material/Close";
 import { useVoiceTranscription } from "../hooks/useVoiceTranscription";
 
 const ocrErrorKeys: Record<OcrErrorCode, MessageKey> = {
@@ -76,6 +79,10 @@ function ChatComposer(props: ChatComposerProps) {
   return <div {...rest} />;
 }
 
+function formatVoiceDuration(seconds: number) {
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 export default function ChatPanel() {
   const setMobileView = useChatStore((state) => state.setMobileView);
   const navigate = useNavigate();
@@ -86,6 +93,9 @@ export default function ChatPanel() {
     setText((current) => `${current}${current && !current.endsWith(" ") ? " " : ""}${transcribed}`);
     requestAnimationFrame(() => chatPanelRef.current?.querySelector<HTMLElement>(".cs-message-input__content-editor")?.focus());
   });
+  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [voicePlaying, setVoicePlaying] = useState(false);
+  const [voicePlayhead, setVoicePlayhead] = useState(0);
   const [formula, setFormula] = useState("");
   const [mathExpression, setMathExpression] = useState("");
   const [mathMode, setMathMode] = useState(false);
@@ -133,6 +143,14 @@ export default function ChatPanel() {
   const conversationKey = conversation
     ? `${conversation.hash ?? ""}::${conversation.targetJid}`
     : "";
+  const discardVoice = voice.discard;
+
+  useEffect(() => {
+    discardVoice();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setVoicePlaying(false);
+    setVoicePlayhead(0);
+  }, [conversationKey, discardVoice]);
 
   const messages = useChatStore((state) => state.messages);
 
@@ -559,7 +577,7 @@ export default function ChatPanel() {
               >×</button>
             </div>
           )}
-          <div className="chat-composer__row">
+          <div className={`chat-composer__row${voice.recording || voice.previewUrl ? " chat-composer__row--voice-active" : ""}`}>
             {canUseMathInput && (
               <MathInput
                 active={mathModeActive}
@@ -583,7 +601,7 @@ export default function ChatPanel() {
                 }}
               />
             )}
-            <MessageInput
+            {!voice.recording && !voice.previewUrl && <MessageInput
                 placeholder={t("chat.typeMessage")}
                 value={text}
                 onChange={setText}
@@ -602,10 +620,39 @@ export default function ChatPanel() {
                 ]
                   .filter(Boolean)
                   .join(" ")}
-            />
+            />}
             <button type="button" className={`voice-record-button${voice.recording ? " voice-record-button--recording" : ""}`} aria-label={voice.recording ? "Stop recording" : "Record voice message"} title={voice.error || (voice.loading ? "Transcribing…" : voice.recording ? "Stop recording" : "Record voice message")} disabled={voice.loading || ocrLoading || isWaitingForReply} onClick={() => void voice.toggle()}>
               {voice.loading ? <CircularProgress size={18} color="inherit" /> : voice.recording ? <StopIcon fontSize="small" /> : <MicIcon fontSize="small" />}
             </button>
+            {(voice.recording || voice.previewUrl) && (
+              <div className={`voice-composer${voice.recording ? " voice-composer--recording" : " voice-composer--preview"}`}>
+                {voice.recording ? <>
+                  <span className="voice-recording-indicator" aria-label="Recording" />
+                  <span className="voice-composer__time">{formatVoiceDuration(voice.duration)}</span>
+                  <div className="voice-waveform" role="img" aria-label="Live microphone waveform">
+                    {voice.waveform.map((level, index) => <span key={index} style={{ height: `${Math.max(4, level * 28)}px` }} />)}
+                  </div>
+                  <button type="button" className="voice-composer__button voice-composer__button--cancel" aria-label="Cancel recording" title="Cancel recording" onClick={voice.discard}><CloseIcon fontSize="small" /></button>
+                  <button type="button" className="voice-composer__button voice-composer__button--stop" aria-label="Stop recording" title="Stop recording" onClick={() => void voice.toggle()}><StopIcon fontSize="small" /></button>
+                </> : <>
+                  <audio ref={voiceAudioRef} src={voice.previewUrl} onTimeUpdate={(event) => setVoicePlayhead(event.currentTarget.currentTime)} onEnded={() => { setVoicePlaying(false); setVoicePlayhead(0); }} />
+                  <button type="button" className="voice-composer__button" aria-label={voicePlaying ? "Pause preview" : "Play preview"} title={voicePlaying ? "Pause" : "Play"} disabled={voice.loading} onClick={() => {
+                    const player = voiceAudioRef.current;
+                    if (!player) return;
+                    if (player.paused) { void player.play().then(() => setVoicePlaying(true)).catch(() => voice.setError("Could not play this recording.")); }
+                    else { player.pause(); setVoicePlaying(false); }
+                  }}>{voicePlaying ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}</button>
+                  <div className="voice-waveform voice-waveform--preview" role="img" aria-label={`Voice preview, ${formatVoiceDuration(voice.duration)}`}>
+                    {voice.waveform.map((level, index) => <span key={index} className={voicePlayhead / Math.max(1, voice.duration) >= index / voice.waveform.length ? "is-played" : ""} style={{ height: `${Math.max(4, level * 28)}px` }} />)}
+                  </div>
+                  <span className="voice-composer__time">{formatVoiceDuration(voice.duration)}</span>
+                  <button type="button" className="voice-composer__button voice-composer__button--cancel" aria-label="Delete recording" title="Delete recording" disabled={voice.loading} onClick={() => { voiceAudioRef.current?.pause(); setVoicePlaying(false); voice.discard(); }}><CloseIcon fontSize="small" /></button>
+                  <button type="button" className="voice-composer__button voice-composer__button--confirm" aria-label="Confirm and transcribe recording" title="Confirm recording" disabled={voice.loading || ocrLoading || isWaitingForReply} onClick={() => { voiceAudioRef.current?.pause(); setVoicePlaying(false); void voice.confirm(); }}>
+                    {voice.loading ? <CircularProgress size={18} color="inherit" /> : <SendRoundedIcon fontSize="small" />}
+                  </button>
+                </>}
+              </div>
+            )}
             {voice.error && <span role="alert" className="voice-record-error">{voice.error}</span>}
             {formulaOnlyDraft && (
               <button
