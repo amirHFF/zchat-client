@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
+import QuizOutlinedIcon from "@mui/icons-material/QuizOutlined";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import { SimorghIcon } from "../assets/icon/SimorghIcon";
 import { useT } from "../i18n/useT";
 import BotManagement from "./BotManagement";
+import QuestionBank from "./QuestionBank";
 import "./TeacherDashboard.css";
 
 export default function TeacherDashboard() {
@@ -44,10 +46,14 @@ export default function TeacherDashboard() {
             <SmartToyOutlinedIcon fontSize="small" />
             <span>{t("teacherDashboard.manageBots")}</span>
           </button>
+          <button type="button" className={`teacher-dashboard__nav-item${activeSection === "questions" ? " is-active" : ""}`} aria-current={activeSection === "questions" ? "page" : undefined} onClick={() => setActiveSection("questions")}>
+            <QuizOutlinedIcon fontSize="small" /><span>{t("teacherDashboard.questionBank")}</span>
+          </button>
         </nav>
 
         <main className="teacher-dashboard__content">
           {activeSection === "bots" && <BotManagement />}
+          {activeSection === "questions" && <QuestionBank />}
         </main>
       </div>
     </div>
