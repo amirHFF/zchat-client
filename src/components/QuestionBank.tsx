@@ -38,14 +38,6 @@ const gradeLabels: Record<string, string> = {
   ELEVENTH: "یازدهم",
   TWELFTH: "دوازدهم",
 };
-const typeLabels: Record<string, string> = {
-  DESCRIPTIVE: "تشریحی",
-  MULTIPLE_CHOICE: "چندگزینه‌ای / تستی",
-  FILL_IN_BLANK: "جاخالی",
-  TRUE_FALSE: "صحیح و غلط",
-  MATCHING: "جورکردنی",
-  SHORT_ANSWER: "پاسخ کوتاه",
-};
 const sourceLabels: Record<string, string> = {
   KONKUR: "کنکور",
   FINAL_EXAM: "امتحان نهایی",
@@ -323,6 +315,21 @@ export default function QuestionBank() {
     setValidation([]);
     cookie.clear();
   };
+  const displayGrade: Record<string, string> = {
+    SEVENTH: t("questionBank.grade.seventh"), EIGHTH: t("questionBank.grade.eighth"),
+    NINTH: t("questionBank.grade.ninth"), TENTH: t("questionBank.grade.tenth"),
+    ELEVENTH: t("questionBank.grade.eleventh"), TWELFTH: t("questionBank.grade.twelfth"),
+  };
+  const displayType: Record<string, string> = {
+    DESCRIPTIVE: t("questionBank.type.descriptive"), MULTIPLE_CHOICE: t("questionBank.type.multipleChoice"),
+    FILL_IN_BLANK: t("questionBank.type.fillBlank"), TRUE_FALSE: t("questionBank.type.trueFalse"),
+    MATCHING: t("questionBank.type.matching"), SHORT_ANSWER: t("questionBank.type.shortAnswer"),
+  };
+  const displaySource: Record<string, string> = {
+    KONKUR: t("questionBank.source.konkur"), FINAL_EXAM: t("questionBank.source.finalExam"),
+    TEXTBOOK: t("questionBank.source.textbook"), EXAM: t("questionBank.source.exam"),
+    TEACHER_QUIZ: t("questionBank.source.teacherQuiz"),
+  };
   return (
     <div className="qb" dir="rtl">
       <header className="qb-header">
@@ -522,19 +529,20 @@ export default function QuestionBank() {
             return (
               question && (
                 <article className="qb-question" key={id}>
-                  <h4>{question.title || "سوال بدون عنوان"}</h4>
+                  <h4>{question.title?.trim() || t("questionBank.noTitle")}</h4>
                   <p>
-                    {question.content || "متنی برای این سوال ثبت نشده است."}
+                    {question.content || t("questionBank.noContent")}
                   </p>
                   {Array.isArray(question.options) && (
-                    <ol>
-                      {question.options.map((option: any, i: number) => (
-                        <li key={i}>
-                          {typeof option === "string"
-                            ? option
-                            : JSON.stringify(option)}
-                        </li>
-                      ))}
+                    <ol className="qb-options">
+                      {question.options.map((option: unknown, i: number) => {
+                        if (typeof option === "string" || typeof option === "number") return <li key={i}>{option}</li>;
+                        if (option && typeof option === "object") {
+                          const item = option as { key?: unknown; value?: unknown };
+                          return <li key={i}>{item.key != null && <span className="qb-option-key">{String(item.key)}</span>}<span>{item.value == null ? "—" : String(item.value)}</span></li>;
+                        }
+                        return null;
+                      })}
                     </ol>
                   )}
                   {question.assets?.map(
@@ -543,7 +551,7 @@ export default function QuestionBank() {
                         <img
                           className="qb-image"
                           key={i}
-                          alt="تصویر سوال"
+                          alt={t("questionBank.questionImage")}
                           src={`data:${asset.contentType ?? "image/png"};base64,${asset.data}`}
                         />
                       ),
@@ -554,19 +562,19 @@ export default function QuestionBank() {
                         question.courseSubject?.code,
                       question.topic?.title ?? question.topic?.code,
                       question.grade
-                        ? (gradeLabels[question.grade] ?? question.grade)
+                        ? (displayGrade[question.grade] ?? question.grade)
                         : "",
                       question.difficulty == null
                         ? ""
-                        : `سختی ${question.difficulty}`,
+                        : t("questionBank.difficultyValue", { value: question.difficulty }),
                       question.type
-                        ? (typeLabels[question.type] ?? question.type)
+                        ? (displayType[question.type] ?? question.type)
                         : "",
                       question.sourceType
-                        ? (sourceLabels[question.sourceType] ??
+                        ? (displaySource[question.sourceType] ??
                           question.sourceType)
                         : "",
-                      question.year,
+                      question.year == null ? "" : t("questionBank.yearValue", { value: question.year }),
                       ...(question.tags ?? []),
                     ]
                       .filter(Boolean)
