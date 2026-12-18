@@ -9,6 +9,7 @@ import {
   type CourseOption,
 } from "../services/questionBankApi";
 import { useT } from "../i18n/useT";
+import MarkdownMessage from "./MarkdownMessage";
 import "./QuestionBank.css";
 
 const grades = ["SEVENTH", "EIGHTH", "NINTH", "TENTH", "ELEVENTH", "TWELFTH"];
@@ -51,20 +52,42 @@ export function FilterForm({
   onChange,
   courses,
   coursesLoading,
+  showTags = true,
 }: {
   value: Filter;
   onChange: (value: Filter) => void;
   courses: CourseOption[];
   coursesLoading: boolean;
+  showTags?: boolean;
 }) {
   const t = useT();
+  const [tagDraft, setTagDraft] = useState("");
+  const difficultyMin = Math.min(100, Math.max(1, value.minDifficulty ?? 1));
+  const difficultyMax = Math.min(100, Math.max(difficultyMin, value.maxDifficulty ?? 100));
+  const yearMin = Math.min(1500, Math.max(1300, value.minYear ?? 1300));
+  const yearMax = Math.min(1500, Math.max(yearMin, value.maxYear ?? 1500));
+  const difficultyRangeStyle = {
+    "--range-start": `${((difficultyMin - 1) / 99) * 100}%`,
+    "--range-end": `${((difficultyMax - 1) / 99) * 100}%`,
+  } as React.CSSProperties;
+  const yearRangeStyle = {
+    "--range-start": `${((yearMin - 1300) / 200) * 100}%`,
+    "--range-end": `${((yearMax - 1300) / 200) * 100}%`,
+  } as React.CSSProperties;
   const set = (key: keyof Filter, next: unknown) =>
     onChange({ ...value, [key]: next || undefined });
-  const field = (key: keyof Filter, label: string, type = "text") => (
+  const addTags = (raw: string) => {
+    const additions = raw.split(/[\s,]+/).map((tag) => tag.trim()).filter(Boolean);
+    if (!additions.length) return;
+    set("tags", [...new Set([...(value.tags ?? []), ...additions])]);
+    setTagDraft("");
+  };
+  const field = (key: keyof Filter, label: string, type = "text", placeholder?: string) => (
     <label className="qb-field" key={key}>
       <span>{label}</span>
       <input
         type={type}
+        placeholder={placeholder}
         value={String(value[key] ?? "")}
         onChange={(event) =>
           set(
@@ -85,7 +108,7 @@ export function FilterForm({
     options: string[],
     labels: Record<string, string>,
   ) => (
-    <fieldset className="qb-choice">
+    <fieldset className="qb-choice qb-filter-multi qb-filter-source-type">
       <legend>{label}</legend>
       <div className="qb-choice-list">
         {options.map((option) => (
@@ -109,6 +132,8 @@ export function FilterForm({
     </fieldset>
   );
   const questionTypeSelect = (
+    <label className="qb-field qb-code-field qb-filter-multi qb-filter-types">
+      <span>{t("questionBank.questionType")}</span>
     <Autocomplete
       multiple
       options={questionTypes}
@@ -136,35 +161,39 @@ export function FilterForm({
         },
       }}
       renderInput={(params) => (
-        <TextField {...params} label={t("questionBank.questionType")} placeholder={t("questionBank.chooseQuestionType")} />
+        <TextField {...params} placeholder={t("questionBank.chooseQuestionType")} />
       )}
       noOptionsText={t("questionBank.noOptions")}
     />
+    </label>
   );
   const codeSelect = (
     key: "topic" | "questionSources",
     label: string,
     options: string[],
   ) => (
-    <Autocomplete
-      multiple
-      options={options}
-      value={(value[key] ?? []).filter((item) => options.includes(item))}
-      onChange={(_, selected) => set(key, selected)}
-      size="small"
-      className="qb-type-select"
-      renderInput={(params) => (
-        <TextField {...params} label={label} placeholder={t("questionBank.chooseCodes")} />
-      )}
-      noOptionsText={t("questionBank.noOptions")}
-    />
+    <label className={`qb-field qb-code-field qb-filter-multi ${key === "topic" ? "qb-filter-topic" : "qb-filter-question-source"}`} key={key}>
+      <span>{label}</span>
+      <Autocomplete
+        multiple
+        options={options}
+        value={(value[key] ?? []).filter((item) => options.includes(item))}
+        onChange={(_, selected) => set(key, selected)}
+        size="small"
+        className="qb-type-select"
+        renderInput={(params) => (
+          <TextField {...params} placeholder={t("questionBank.chooseCodes")} />
+        )}
+        noOptionsText={t("questionBank.noOptions")}
+      />
+    </label>
   );
   return (
-    <div className="qb-grid" dir="rtl">
-      {field("keyword", t("questionBank.searchKeyword"))}
+    <div className={`qb-grid qb-filter-form ${showTags ? "qb-filter-form--with-tags" : "qb-filter-form--common"}`} dir="rtl">
+      {/* {field("keyword", t("questionBank.searchKeyword"))}
       {field("title", t("questionBank.questionTitle"))}
-      {field("content", t("questionBank.questionText"))}
-      <label className="qb-field">
+      {field("content", t("questionBank.questionText"))} */}
+      <label className="qb-field qb-filter-course">
         <span>{t("questionBank.course")}</span>
         <select
           value={value.courseSubject ?? ""}
@@ -183,7 +212,7 @@ export function FilterForm({
       </label>
       {codeSelect("topic", t("questionBank.topic"), topicCodes)}
       {codeSelect("questionSources", t("questionBank.questionSource"), questionSourceCodes)}
-      <label className="qb-field">
+      <label className="qb-field qb-filter-grade">
         <span>{t("questionBank.grade")}</span>
         <select
           value={value.grade ?? ""}
@@ -197,36 +226,125 @@ export function FilterForm({
           ))}
         </select>
       </label>
-      {field("minDifficulty", t("questionBank.minDifficulty"), "number")}
-      {field("maxDifficulty", t("questionBank.maxDifficulty"), "number")}
-      {field("minYear", t("questionBank.fromYear"), "number")}
-      {field("maxYear", t("questionBank.toYear"), "number")}
+      <section className="qb-difficulty qb-filter-difficulty" aria-label={`${t("questionBank.minDifficulty")} / ${t("questionBank.maxDifficulty")}`}>
+        <div className="qb-difficulty-heading">
+          <div>
+            <span className="qb-difficulty-kicker">{t("questionBank.difficultyRange")}</span>
+            <strong>{t("questionBank.minDifficulty")} – {t("questionBank.maxDifficulty")}</strong>
+          </div>
+          <span className="qb-difficulty-range-value">{difficultyMin}<i>—</i>{difficultyMax}</span>
+        </div>
+        <div className="qb-range-control" style={difficultyRangeStyle}>
+          <div className="qb-range-track"><span /></div>
+          <input
+            aria-label={t("questionBank.minDifficulty")}
+            type="range"
+            min="1"
+            max="100"
+            value={difficultyMin}
+            onChange={(event) => {
+              const next = Math.min(Number(event.target.value), difficultyMax);
+              onChange({ ...value, minDifficulty: next });
+            }}
+          />
+          <input
+            aria-label={t("questionBank.maxDifficulty")}
+            type="range"
+            min="1"
+            max="100"
+            value={difficultyMax}
+            onChange={(event) => {
+              const next = Math.max(Number(event.target.value), difficultyMin);
+              onChange({ ...value, maxDifficulty: next });
+            }}
+          />
+        </div>
+        <div className="qb-difficulty-scale"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <div className="qb-difficulty-values">
+          <div><span>{t("questionBank.minDifficulty")}</span><b>{difficultyMin}</b></div>
+          <div><span>{t("questionBank.maxDifficulty")}</span><b>{difficultyMax}</b></div>
+        </div>
+      </section>
+      <section className="qb-difficulty qb-year-range qb-filter-year" aria-label={`${t("questionBank.fromYear")} / ${t("questionBank.toYear")}`}>
+        <div className="qb-difficulty-heading">
+          <div>
+            <span className="qb-difficulty-kicker">{t("questionBank.yearRangeHint")}</span>
+            <strong>{t("questionBank.fromYear")} – {t("questionBank.toYear")}</strong>
+          </div>
+          <span className="qb-difficulty-range-value">{yearMin}<i>—</i>{yearMax}</span>
+        </div>
+        <div className="qb-range-control" style={yearRangeStyle}>
+          <div className="qb-range-track"><span /></div>
+          <input
+            aria-label={t("questionBank.fromYear")}
+            type="range"
+            min="1300"
+            max="1500"
+            value={yearMin}
+            onChange={(event) => {
+              const next = Math.min(Number(event.target.value), yearMax);
+              onChange({ ...value, minYear: next });
+            }}
+          />
+          <input
+            aria-label={t("questionBank.toYear")}
+            type="range"
+            min="1300"
+            max="1500"
+            value={yearMax}
+            onChange={(event) => {
+              const next = Math.max(Number(event.target.value), yearMin);
+              onChange({ ...value, maxYear: next });
+            }}
+          />
+        </div>
+        <div className="qb-difficulty-scale"><span>1300</span><span>1350</span><span>1400</span><span>1450</span><span>1500</span></div>
+        <div className="qb-difficulty-values">
+          <label><span>{t("questionBank.fromYear")}</span><input type="number" min="1300" max={yearMax} value={yearMin} onChange={(event) => { const next = Math.min(1500, Math.max(1300, Number(event.target.value) || 1300)); onChange({ ...value, minYear: next, maxYear: Math.max(next, value.maxYear ?? 1500) }); }} /></label>
+          <label><span>{t("questionBank.toYear")}</span><input type="number" min={yearMin} max="1500" value={yearMax} onChange={(event) => { const next = Math.min(1500, Math.max(yearMin, Number(event.target.value) || yearMin)); onChange({ ...value, minYear: Math.min(value.minYear ?? 1300, next), maxYear: next }); }} /></label>
+        </div>
+      </section>
       {questionTypeSelect}
       {multi("sourceTypes", t("questionBank.sourceType"), sourceTypes, sourceLabels)}
-      <label className="qb-field">
+      {showTags && <label className="qb-field qb-filter-tags">
         <span>{t("questionBank.tags")}</span>
-        <input
-          value={(value.tags ?? []).join(", ")}
-          onChange={(event) =>
-            set(
-              "tags",
-              event.target.value
-                .split(",")
-                .map((item) => item.trim())
-                .filter(Boolean),
-            )
-          }
-          placeholder={t("questionBank.commaSeparated")}
-        />
-      </label>
-      <label className="qb-check">
+        <div className="qb-tag-input">
+          {(value.tags ?? []).map((tag) => (
+            <span className="qb-tag" key={tag}>
+              {tag}
+              <button
+                type="button"
+                aria-label={`${tag} ×`}
+                onClick={() => set("tags", (value.tags ?? []).filter((item) => item !== tag))}
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          <input
+            value={tagDraft}
+            onChange={(event) => setTagDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === " " || event.key === "Enter" || event.key === ",") {
+                event.preventDefault();
+                addTags(tagDraft);
+              }
+              if (event.key === "Backspace" && !tagDraft && value.tags?.length) {
+                set("tags", value.tags.slice(0, -1));
+              }
+            }}
+            placeholder={t("questionBank.commaSeparated")}
+          />
+        </div>
+      </label>}
+      {showTags && <label className="qb-check qb-filter-match">
         <input
           type="checkbox"
           checked={value.matchAllTags ?? false}
           onChange={(event) => set("matchAllTags", event.target.checked)}
         />
         {t("questionBank.matchAllTags")}
-      </label>
+      </label>}
     </div>
   );
 }
@@ -330,6 +448,74 @@ export default function QuestionBank() {
     TEXTBOOK: t("questionBank.source.textbook"), EXAM: t("questionBank.source.exam"),
     TEACHER_QUIZ: t("questionBank.source.teacherQuiz"),
   };
+  const exportToPdf = () => {
+    const results = Array.from(document.querySelectorAll<HTMLElement>(".qb .qb-results"));
+    if (!results.length) return;
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      window.alert(t("questionBank.popupBlocked"));
+      return;
+    }
+
+    const escapeHtml = (text: string) =>
+      text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;");
+    const stylesheets = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
+      .map((link) => `<link rel="stylesheet" href="${escapeHtml(link.href)}">`)
+      .join("");
+    const inlineStyles = Array.from(document.head.querySelectorAll("style"))
+      .map((style) => style.outerHTML)
+      .join("");
+    const resultMarkup = results.map((result) => result.outerHTML).join("");
+    const printScript = `
+      window.addEventListener("load", async () => {
+        try {
+          await document.fonts.ready;
+          await Promise.all(Array.from(document.images).map((image) => image.decode().catch(() => undefined)));
+        } finally {
+          window.addEventListener("afterprint", () => window.close(), { once: true });
+          window.focus();
+          window.print();
+        }
+      }, { once: true });
+    `;
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="${escapeHtml(document.documentElement.lang || "fa")}">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <base href="${escapeHtml(window.location.origin)}/">
+          <title>${escapeHtml(t("questionBank.title"))}</title>
+          ${stylesheets}${inlineStyles}
+          <style>
+            @page { size: A4; margin: 14mm; }
+            html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+            body { margin: 0; color: #17212b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .qb-print-root { width: 100%; height: auto; max-width: 980px; overflow: visible; padding: 0; margin: 0 auto; color: #17212b; }
+            .qb-print-root > h1 { margin: 0 0 16px; font-size: 21px; }
+            .qb-print-root .qb-results { margin: 0 0 14px; break-inside: auto; }
+            .qb-print-root .qb-results > h3 { break-after: avoid; }
+            .qb-print-root .qb-question { break-inside: avoid-page; box-shadow: none; background: #fff; }
+            .qb-print-root .qb-image { max-width: 100%; max-height: 360px; }
+            .qb-print-root .katex-display { max-width: 100%; overflow: visible !important; }
+            @media print { .qb-print-root { width: 100%; } }
+          </style>
+        </head>
+        <body>
+          <main class="qb qb-print-root" dir="rtl">
+            <h1>${escapeHtml(t("questionBank.title"))}</h1>
+            ${resultMarkup}
+          </main>
+          <script>${printScript}</script>
+        </body>
+      </html>`);
+    printWindow.document.close();
+  };
+  const exportActions = [
+    { id: "pdf", label: t("questionBank.exportPdf"), onSelect: exportToPdf },
+  ];
   return (
     <div className="qb" dir="rtl">
       <header className="qb-header">
@@ -356,6 +542,7 @@ export default function QuestionBank() {
           onChange={setCommon}
           courses={courses}
           coursesLoading={coursesLoading}
+          showTags={false}
         />
       </section>
       <section className="qb-panel">
@@ -379,9 +566,14 @@ export default function QuestionBank() {
         </div>
         <div className="qb-slices">
           {slices.map((slice, index) => (
-            <article className="qb-slice" key={index}>
-              <div className="qb-slice-head">
+            <details className="qb-slice" key={index}>
+              <summary className="qb-slice-summary">
                 <span className="qb-number">{index + 1}</span>
+                <span className="qb-slice-label">{slice.label || `برش ${index + 1}`}</span>
+                <span className="qb-slice-arrow" aria-hidden="true" />
+              </summary>
+              <div className="qb-slice-body">
+              <div className="qb-slice-head">
                 <input
                   aria-label="نام برش"
                   value={slice.label}
@@ -461,11 +653,13 @@ export default function QuestionBank() {
                   }
                 />
               </details>
-            </article>
+              </div>
+            </details>
           ))}
         </div>
       </section>
       <section className="qb-actions">
+        {/*
         <label className="qb-check">
           <input
             type="checkbox"
@@ -474,6 +668,8 @@ export default function QuestionBank() {
           />
           {t("questionBank.allowPartial")}
         </label>
+        */}
+        {/*
         <label className="qb-field qb-exclude">
           <span>{t("questionBank.excludeIds")}</span>
           <input
@@ -482,6 +678,7 @@ export default function QuestionBank() {
             placeholder="شناسه‌ها"
           />
         </label>
+        */}
         <div>
           <button className="qb-button qb-button--light" onClick={clear}>
             {t("questionBank.clear")}
@@ -521,30 +718,36 @@ export default function QuestionBank() {
             : "نتیجه‌ای کامل پیدا نشد؛ با غیرفعال بودن پذیرش نتیجه ناقص، پاسخ خالی برگشت."}
         </div>
       )}
+      {(bank.data?.items?.length ?? 0) > 0 && (
+        <div className="qb-results-toolbar">
+          <strong>{t("questionBank.exportResults")}</strong>
+          <div className="qb-export-actions">
+            {exportActions.map((action) => (
+              <button
+                className="qb-button qb-button--light"
+                key={action.id}
+                type="button"
+                onClick={action.onSelect}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {bank.data?.slices?.map((group, index) => (
         <section className="qb-results" key={index}>
           <h3>{group.label || `برش ${index + 1}`}</h3>
           {group.ids?.map((id) => {
             const question = bank.data?.items?.find((item) => item.id === id);
+            const content = question?.content?.replace(/\{([^{}]+)\}/g, (reference, assetId) =>
+              question.assets?.some((asset) => asset.id === assetId) ? "" : reference,
+            ).trim();
             return (
               question && (
                 <article className="qb-question" key={id}>
-                  <h4>{question.title?.trim() || t("questionBank.noTitle")}</h4>
-                  <p>
-                    {question.content || t("questionBank.noContent")}
-                  </p>
-                  {Array.isArray(question.options) && (
-                    <ol className="qb-options">
-                      {question.options.map((option: unknown, i: number) => {
-                        if (typeof option === "string" || typeof option === "number") return <li key={i}>{option}</li>;
-                        if (option && typeof option === "object") {
-                          const item = option as { key?: unknown; value?: unknown };
-                          return <li key={i}>{item.key != null && <span className="qb-option-key">{String(item.key)}</span>}<span>{item.value == null ? "—" : String(item.value)}</span></li>;
-                        }
-                        return null;
-                      })}
-                    </ol>
-                  )}
+                  {question.title?.trim() && <h4>{question.title.trim()}</h4>}
+                  {content && <MarkdownMessage content={content} />}
                   {question.assets?.map(
                     (asset, i) =>
                       asset.data && (
@@ -555,6 +758,18 @@ export default function QuestionBank() {
                           src={`data:${asset.contentType ?? "image/png"};base64,${asset.data}`}
                         />
                       ),
+                  )}
+                  {Array.isArray(question.options) && (
+                    <ol className="qb-options">
+                      {question.options.map((option: unknown, i: number) => {
+                        if (typeof option === "string" || typeof option === "number") return <li key={i}><MarkdownMessage content={String(option)} /></li>;
+                        if (option && typeof option === "object") {
+                          const item = option as { value?: unknown };
+                          return item.value == null ? null : <li key={i}><MarkdownMessage content={String(item.value)} /></li>;
+                        }
+                        return null;
+                      })}
+                    </ol>
                   )}
                   <footer>
                     {[
