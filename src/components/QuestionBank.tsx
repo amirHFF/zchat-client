@@ -6,6 +6,7 @@ import { useQuestionFilterCookie } from "../hooks/useQuestionFilterCookie";
 import type { Filter, Slice } from "./questionBankTypes";
 import {
   getCourseOptions,
+  getTopicOptions,
   type CourseOption,
 } from "../services/questionBankApi";
 import { useT } from "../i18n/useT";
@@ -29,7 +30,6 @@ const sourceTypes = [
   "TEACHER_QUIZ",
 ];
 const sortFields = ["difficulty", "year", "createdAt", "title"];
-const topicCodes = ["DERIVATIVE", "INTEGRAL", "LIMIT"];
 const questionSourceCodes = ["GACH", "OTHER_BOOK"];
 const gradeLabels: Record<string, string> = {
   SEVENTH: "هفتم",
@@ -62,6 +62,24 @@ export function FilterForm({
 }) {
   const t = useT();
   const [tagDraft, setTagDraft] = useState("");
+  const [topicData, setTopicData] = useState<{ course: string; options: CourseOption[] } | null>(null);
+  useEffect(() => {
+    const courseCode = value.courseSubject;
+    if (!courseCode) return;
+    let active = true;
+    getTopicOptions(courseCode)
+      .then((items) => {
+        if (active) setTopicData({ course: courseCode, options: items });
+      })
+      .catch(() => {
+        if (active) setTopicData({ course: courseCode, options: [] });
+      });
+    return () => {
+      active = false;
+    };
+  }, [value.courseSubject]);
+  const topics = topicData && topicData.course === value.courseSubject ? topicData.options : [];
+  const topicsLoading = !!value.courseSubject && !(topicData && topicData.course === value.courseSubject);
   const difficultyMin = Math.min(100, Math.max(1, value.minDifficulty ?? 1));
   const difficultyMax = Math.min(100, Math.max(difficultyMin, value.maxDifficulty ?? 100));
   const yearMin = Math.min(1500, Math.max(1300, value.minYear ?? 1300));
@@ -167,22 +185,50 @@ export function FilterForm({
     />
     </label>
   );
-  const codeSelect = (
-    key: "topic" | "questionSources",
-    label: string,
-    options: string[],
-  ) => (
-    <label className={`qb-field qb-code-field qb-filter-multi ${key === "topic" ? "qb-filter-topic" : "qb-filter-question-source"}`} key={key}>
-      <span>{label}</span>
+  const sourceSelect = (
+    <label className="qb-field qb-code-field qb-filter-multi qb-filter-question-source">
+      <span>{t("questionBank.questionSource")}</span>
       <Autocomplete
         multiple
-        options={options}
-        value={(value[key] ?? []).filter((item) => options.includes(item))}
-        onChange={(_, selected) => set(key, selected)}
+        options={questionSourceCodes}
+        value={(value.questionSources ?? []).filter((item) => questionSourceCodes.includes(item))}
+        onChange={(_, selected) => set("questionSources", selected)}
         size="small"
         className="qb-type-select"
         renderInput={(params) => (
           <TextField {...params} placeholder={t("questionBank.chooseCodes")} />
+        )}
+        noOptionsText={t("questionBank.noOptions")}
+      />
+    </label>
+  );
+  const topicSelect = (
+    <label className="qb-field qb-code-field qb-filter-multi qb-filter-topic">
+      <span>{t("questionBank.topic")}</span>
+      <Autocomplete
+        multiple
+        disabled={!value.courseSubject || topicsLoading}
+        options={topics.map((item) => item.code)}
+        value={(value.topic ?? []).filter((code) => topics.some((item) => item.code === code))}
+        onChange={(_, selected) => set("topic", selected)}
+        getOptionLabel={(code) => {
+          const topic = topics.find((item) => item.code === code);
+          return topic ? (topic.faTitle || topic.enTitle || topic.code) : code;
+        }}
+        isOptionEqualToValue={(option, selected) => option === selected}
+        size="small"
+        className="qb-type-select"
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            placeholder={
+              !value.courseSubject
+                ? t("questionBank.selectCourseFirst")
+                : topicsLoading
+                  ? t("questionBank.loadingTopics")
+                  : t("questionBank.chooseCodes")
+            }
+          />
         )}
         noOptionsText={t("questionBank.noOptions")}
       />
@@ -198,7 +244,13 @@ export function FilterForm({
         <select
           value={value.courseSubject ?? ""}
           disabled={coursesLoading}
-          onChange={(event) => set("courseSubject", event.target.value)}
+          onChange={(event) =>
+            onChange({
+              ...value,
+              courseSubject: event.target.value || undefined,
+              topic: undefined,
+            })
+          }
         >
           <option value="">
             {coursesLoading ? t("questionBank.loadingCourses") : t("questionBank.allCourses")}
@@ -210,8 +262,8 @@ export function FilterForm({
           ))}
         </select>
       </label>
-      {codeSelect("topic", t("questionBank.topic"), topicCodes)}
-      {codeSelect("questionSources", t("questionBank.questionSource"), questionSourceCodes)}
+      {topicSelect}
+      {sourceSelect}
       <label className="qb-field qb-filter-grade">
         <span>{t("questionBank.grade")}</span>
         <select
