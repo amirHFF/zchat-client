@@ -5,6 +5,7 @@ import { useT } from "../i18n/useT";
 import keycloak from "../auth/Keycloak.ts";
 import { useEffect, useState } from "react";
 import { SimorghLoader } from "./loading/SimorghLoader.tsx";
+import { useUserProfileStore } from "../userProfileStore.ts";
 
 let initStarted = false; // جلوگیری از دوبار init در React StrictMode (dev)
 // بازهٔ refresh دوره‌ای توکن Keycloak: پنج دقیقه.
@@ -32,6 +33,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       })
       .then(() => {
         setReady(true);
+        // پروفایل و آواتار هم‌زمان با ورود کاربر گرفته می‌شود، ولی منتظر پاسخش نمی‌مانیم
+        // تا لود شدن صفحه به تعویق نیفتد.
+        void useUserProfileStore.getState().load();
       })
       .catch((err) => {
         console.error("Keycloak init failed:", err);

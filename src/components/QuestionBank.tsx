@@ -100,26 +100,26 @@ export function FilterForm({
     set("tags", [...new Set([...(value.tags ?? []), ...additions])]);
     setTagDraft("");
   };
-  const field = (key: keyof Filter, label: string, type = "text", placeholder?: string) => (
-    <label className="qb-field" key={key}>
-      <span>{label}</span>
-      <input
-        type={type}
-        placeholder={placeholder}
-        value={String(value[key] ?? "")}
-        onChange={(event) =>
-          set(
-            key,
-            type === "number"
-              ? event.target.value
-                ? Number(event.target.value)
-                : undefined
-              : event.target.value,
-          )
-        }
-      />
-    </label>
-  );
+  // const field = (key: keyof Filter, label: string, type = "text", placeholder?: string) => (
+  //   <label className="qb-field" key={key}>
+  //     <span>{label}</span>
+  //     <input
+  //       type={type}
+  //       placeholder={placeholder}
+  //       value={String(value[key] ?? "")}
+  //       onChange={(event) =>
+  //         set(
+  //           key,
+  //           type === "number"
+  //             ? event.target.value
+  //               ? Number(event.target.value)
+  //               : undefined
+  //             : event.target.value,
+  //         )
+  //       }
+  //     />
+  //   </label>
+  // );
   const multi = (
     key: "types" | "sourceTypes",
     label: string,

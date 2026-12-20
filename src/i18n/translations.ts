@@ -437,6 +437,38 @@ export const messages = {
     en: "Language",
     fa: "زبان",
   },
+  "profile.changeAvatar": {
+    en: "Change profile photo",
+    fa: "تغییر تصویر پروفایل",
+  },
+  "profile.viewAvatar": {
+    en: "View profile photo",
+    fa: "نمایش تصویر پروفایل",
+  },
+  "profile.removeAvatar": {
+    en: "Remove photo",
+    fa: "حذف تصویر",
+  },
+  "profile.avatarUploading": {
+    en: "Uploading photo…",
+    fa: "در حال بارگذاری تصویر…",
+  },
+  "profile.avatarLoadError": {
+    en: "Could not load your profile.",
+    fa: "دریافت پروفایل انجام نشد.",
+  },
+  "profile.avatarUploadError": {
+    en: "Could not update the profile photo.",
+    fa: "به‌روزرسانی تصویر پروفایل انجام نشد.",
+  },
+  "profile.avatarRemoveError": {
+    en: "Could not remove the profile photo.",
+    fa: "حذف تصویر پروفایل انجام نشد.",
+  },
+  "profile.avatarInvalidFile": {
+    en: "Choose an image file up to 5 MB.",
+    fa: "یک فایل تصویری تا ۵ مگابایت انتخاب کنید.",
+  },
   "newConversation.backToContacts": {
     en: "Back to contacts",
     fa: "بازگشت به مخاطبین",
