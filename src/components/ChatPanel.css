@@ -71,6 +71,11 @@
   max-width: 100%;
 }
 
+.cs-message__content-wrapper {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .cs-message-list {
   overflow-x: hidden;
 }
@@ -110,13 +115,15 @@
 }
 
 .incoming-message-content {
-  width: fit-content;
+  width: auto;
   max-width: 100%;
+  min-width: 0;
 }
 
 .incoming-message-content .md-message {
-  width: fit-content;
+  width: auto;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   padding: 8px 12px;
   background: var(--incoming-message-bg);
@@ -127,8 +134,9 @@
 
 .incoming-message-content > .math-message {
   display: block;
-  width: fit-content;
+  width: auto;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
   padding: 8px 12px;
   background: var(--incoming-message-bg);
@@ -743,13 +751,14 @@
   color: var(--navy) !important;
   font-family: var(--font-body) !important;
   direction: ltr !important;
-  unicode-bidi: embed !important;
-  text-align: left !important;
+  unicode-bidi: plaintext !important;
+  text-align: start !important;
 }
 
 [dir="rtl"] .cs-message-input__content-editor {
   direction: rtl !important;
-  text-align: right !important;
+  unicode-bidi: plaintext !important;
+  text-align: start !important;
 }
 
 [dir="rtl"] .cs-conversation-header__back-button,

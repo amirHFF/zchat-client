@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
+import katex from "katex";
 import { useQuestionBank } from "../hooks/useQuestionBank";
 import { useQuestionFilterCookie } from "../hooks/useQuestionFilterCookie";
 import type { Filter, Slice } from "./questionBankTypes";
@@ -29,6 +30,107 @@ const sourceTypes = [
   "TEACHER_QUIZ",
 ];
 const sortFields = ["difficulty", "year", "createdAt", "title"];
+const MIN_QUESTION_YEAR = 1385;
+const MAX_QUESTION_YEAR = Number.parseInt(
+  new Intl.DateTimeFormat("en-US-u-ca-persian", { year: "numeric" })
+    .formatToParts(new Date())
+    .find((part) => part.type === "year")?.value ?? "",
+  10,
+) || new Date().getFullYear() - 621;
+
+function makeDocxBlob(lines: string[], fontSize: number): Blob {
+  const encoder = new TextEncoder();
+  const xmlEscape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const mathToOmml = (tex: string) => {
+    try {
+      const mathml = new DOMParser().parseFromString(katex.renderToString(tex, { output: "mathml", throwOnError: false }), "text/html").querySelector("math");
+      if (!mathml) return `<m:oMath><m:r><m:t>${xmlEscape(tex)}</m:t></m:r></m:oMath>`;
+      const convert = (node: Element): string => {
+        const children = Array.from(node.children).map(convert).join("");
+        const name = node.localName;
+        if (["math", "semantics", "mrow", "mstyle", "mpadded", "mphantom"].includes(name)) return children;
+        if (["mi", "mn", "mo", "mtext"].includes(name)) return `<m:r><m:t xml:space="preserve">${xmlEscape(node.textContent ?? "")}</m:t></m:r>`;
+        if (name === "mfrac") return `<m:f><m:num>${convert(node.children[0])}</m:num><m:den>${convert(node.children[1])}</m:den></m:f>`;
+        if (name === "msup") return `<m:sSup><m:e>${convert(node.children[0])}</m:e><m:sup>${convert(node.children[1])}</m:sup></m:sSup>`;
+        if (name === "msub") return `<m:sSub><m:e>${convert(node.children[0])}</m:e><m:sub>${convert(node.children[1])}</m:sub></m:sSub>`;
+        if (name === "msubsup") return `<m:sSubSup><m:e>${convert(node.children[0])}</m:e><m:sub>${convert(node.children[1])}</m:sub><m:sup>${convert(node.children[2])}</m:sup></m:sSubSup>`;
+        if (name === "msqrt") return `<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${children}</m:e></m:rad>`;
+        if (name === "mroot") return `<m:rad><m:deg>${convert(node.children[1])}</m:deg><m:e>${convert(node.children[0])}</m:e></m:rad>`;
+        if (name === "mfenced") return `<m:d><m:dPr><m:begChr m:val="${xmlEscape(node.getAttribute("open") ?? "(")}"/><m:endChr m:val="${xmlEscape(node.getAttribute("close") ?? ")")}"/></m:dPr><m:e>${children}</m:e></m:d>`;
+        return children;
+      };
+      return `<m:oMath>${convert(mathml)}</m:oMath>`;
+    } catch {
+      return `<m:oMath><m:r><m:t>${xmlEscape(tex)}</m:t></m:r></m:oMath>`;
+    }
+  };
+  const lineToXml = (line: string) => {
+    const formulas: string[] = [];
+    const text = line.replace(/\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g, (_match, display: string | undefined, inlineParen: string | undefined, displayDollar: string | undefined, inlineDollar: string | undefined) => {
+      const tex = display ?? inlineParen ?? displayDollar ?? inlineDollar ?? "";
+      const marker = `\u0001M${formulas.length}\u0001`;
+      formulas.push(mathToOmml(tex));
+      return marker;
+    });
+    let body = "";
+    let cursor = 0;
+    for (const match of text.matchAll(/\u0001M(\d+)\u0001/g)) {
+      const start = match.index ?? cursor;
+      if (start > cursor) body += `<w:r><w:rPr><w:rtl/><w:sz w:val="${fontSize * 2}"/></w:rPr><w:t xml:space="preserve">${xmlEscape(text.slice(cursor, start))}</w:t></w:r>`;
+      body += formulas[Number(match[1])];
+      cursor = start + match[0].length;
+    }
+    if (cursor < text.length || !body) body += `<w:r><w:rPr><w:rtl/><w:sz w:val="${fontSize * 2}"/></w:rPr><w:t xml:space="preserve">${xmlEscape(text.slice(cursor))}</w:t></w:r>`;
+    const isDisplayMath = /^\s*(\\\[|\$\$)/.test(line) && formulas.length === 1;
+    return `<w:p><w:pPr><w:bidi/><w:jc w:val="${isDisplayMath ? "center" : "right"}"/><w:spacing w:after="100"/></w:pPr>${body}</w:p>`;
+  };
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>${lines.map(lineToXml).join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="794" w:right="794" w:bottom="794" w:left="794"/></w:sectPr></w:body></w:document>`;
+  const files = [
+    { name: "[Content_Types].xml", content: `<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>` },
+    { name: "_rels/.rels", content: `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>` },
+    { name: "word/document.xml", content: documentXml },
+  ];
+  const crc32 = (bytes: Uint8Array) => {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+  const chunks: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  const header = (size: number, fill: (view: DataView) => void) => {
+    const bytes = new Uint8Array(size);
+    fill(new DataView(bytes.buffer));
+    return bytes;
+  };
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const data = encoder.encode(file.content);
+    const crc = crc32(data);
+    const local = header(30, (view) => {
+      view.setUint32(0, 0x04034b50, true); view.setUint16(4, 20, true); view.setUint16(6, 0x800, true);
+      view.setUint16(8, 0, true); view.setUint32(14, crc, true); view.setUint32(18, data.length, true);
+      view.setUint32(22, data.length, true); view.setUint16(26, name.length, true);
+    });
+    chunks.push(local, name, data);
+    central.push(header(46, (view) => {
+      view.setUint32(0, 0x02014b50, true); view.setUint16(4, 20, true); view.setUint16(6, 20, true);
+      view.setUint16(8, 0x800, true); view.setUint16(10, 0, true); view.setUint32(16, crc, true);
+      view.setUint32(20, data.length, true); view.setUint32(24, data.length, true); view.setUint16(28, name.length, true);
+      view.setUint32(42, offset, true);
+    }), name);
+    offset += local.length + name.length + data.length;
+  }
+  const centralSize = central.reduce((total, part) => total + part.length, 0);
+  chunks.push(...central, header(22, (view) => {
+    view.setUint32(0, 0x06054b50, true); view.setUint16(8, files.length, true); view.setUint16(10, files.length, true);
+    view.setUint32(12, centralSize, true); view.setUint32(16, offset, true);
+  }));
+  return new Blob(chunks as BlobPart[], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
 const topicCodes = ["DERIVATIVE", "INTEGRAL", "LIMIT"];
 const questionSourceCodes = ["GACH", "OTHER_BOOK"];
 const gradeLabels: Record<string, string> = {
@@ -64,15 +166,15 @@ export function FilterForm({
   const [tagDraft, setTagDraft] = useState("");
   const difficultyMin = Math.min(100, Math.max(1, value.minDifficulty ?? 1));
   const difficultyMax = Math.min(100, Math.max(difficultyMin, value.maxDifficulty ?? 100));
-  const yearMin = Math.min(1500, Math.max(1300, value.minYear ?? 1300));
-  const yearMax = Math.min(1500, Math.max(yearMin, value.maxYear ?? 1500));
+  const yearMin = Math.min(MAX_QUESTION_YEAR, Math.max(MIN_QUESTION_YEAR, value.minYear ?? MIN_QUESTION_YEAR));
+  const yearMax = Math.min(MAX_QUESTION_YEAR, Math.max(yearMin, value.maxYear ?? MAX_QUESTION_YEAR));
   const difficultyRangeStyle = {
     "--range-start": `${((difficultyMin - 1) / 99) * 100}%`,
     "--range-end": `${((difficultyMax - 1) / 99) * 100}%`,
   } as React.CSSProperties;
   const yearRangeStyle = {
-    "--range-start": `${((yearMin - 1300) / 200) * 100}%`,
-    "--range-end": `${((yearMax - 1300) / 200) * 100}%`,
+    "--range-start": `${((yearMin - MIN_QUESTION_YEAR) / (MAX_QUESTION_YEAR - MIN_QUESTION_YEAR)) * 100}%`,
+    "--range-end": `${((yearMax - MIN_QUESTION_YEAR) / (MAX_QUESTION_YEAR - MIN_QUESTION_YEAR)) * 100}%`,
   } as React.CSSProperties;
   const set = (key: keyof Filter, next: unknown) =>
     onChange({ ...value, [key]: next || undefined });
@@ -268,7 +370,7 @@ export function FilterForm({
       <section className="qb-difficulty qb-year-range qb-filter-year" aria-label={`${t("questionBank.fromYear")} / ${t("questionBank.toYear")}`}>
         <div className="qb-difficulty-heading">
           <div>
-            <span className="qb-difficulty-kicker">{t("questionBank.yearRangeHint")}</span>
+            <span className="qb-difficulty-kicker">{t("questionBank.yearRangeHint")} · {MIN_QUESTION_YEAR}–{MAX_QUESTION_YEAR}</span>
             <strong>{t("questionBank.fromYear")} – {t("questionBank.toYear")}</strong>
           </div>
           <span className="qb-difficulty-range-value">{yearMin}<i>—</i>{yearMax}</span>
@@ -278,8 +380,8 @@ export function FilterForm({
           <input
             aria-label={t("questionBank.fromYear")}
             type="range"
-            min="1300"
-            max="1500"
+            min={MIN_QUESTION_YEAR}
+            max={MAX_QUESTION_YEAR}
             value={yearMin}
             onChange={(event) => {
               const next = Math.min(Number(event.target.value), yearMax);
@@ -289,8 +391,8 @@ export function FilterForm({
           <input
             aria-label={t("questionBank.toYear")}
             type="range"
-            min="1300"
-            max="1500"
+            min={MIN_QUESTION_YEAR}
+            max={MAX_QUESTION_YEAR}
             value={yearMax}
             onChange={(event) => {
               const next = Math.max(Number(event.target.value), yearMin);
@@ -298,10 +400,10 @@ export function FilterForm({
             }}
           />
         </div>
-        <div className="qb-difficulty-scale"><span>1300</span><span>1350</span><span>1400</span><span>1450</span><span>1500</span></div>
+        <div className="qb-difficulty-scale"><span>{MIN_QUESTION_YEAR}</span><span>{Math.round(MIN_QUESTION_YEAR + (MAX_QUESTION_YEAR - MIN_QUESTION_YEAR) / 4)}</span><span>{Math.round(MIN_QUESTION_YEAR + (MAX_QUESTION_YEAR - MIN_QUESTION_YEAR) / 2)}</span><span>{Math.round(MIN_QUESTION_YEAR + (MAX_QUESTION_YEAR - MIN_QUESTION_YEAR) * 3 / 4)}</span><span>{MAX_QUESTION_YEAR}</span></div>
         <div className="qb-difficulty-values">
-          <label><span>{t("questionBank.fromYear")}</span><input type="number" min="1300" max={yearMax} value={yearMin} onChange={(event) => { const next = Math.min(1500, Math.max(1300, Number(event.target.value) || 1300)); onChange({ ...value, minYear: next, maxYear: Math.max(next, value.maxYear ?? 1500) }); }} /></label>
-          <label><span>{t("questionBank.toYear")}</span><input type="number" min={yearMin} max="1500" value={yearMax} onChange={(event) => { const next = Math.min(1500, Math.max(yearMin, Number(event.target.value) || yearMin)); onChange({ ...value, minYear: Math.min(value.minYear ?? 1300, next), maxYear: next }); }} /></label>
+          <label><span>{t("questionBank.fromYear")}</span><input type="number" min={MIN_QUESTION_YEAR} max={yearMax} value={yearMin} onChange={(event) => { const next = Math.min(yearMax, Math.max(MIN_QUESTION_YEAR, Number(event.target.value) || MIN_QUESTION_YEAR)); onChange({ ...value, minYear: next, maxYear: Math.max(next, value.maxYear ?? MAX_QUESTION_YEAR) }); }} /></label>
+          <label><span>{t("questionBank.toYear")}</span><input type="number" min={yearMin} max={MAX_QUESTION_YEAR} value={yearMax} onChange={(event) => { const next = Math.min(MAX_QUESTION_YEAR, Math.max(yearMin, Number(event.target.value) || yearMin)); onChange({ ...value, minYear: Math.min(value.minYear ?? MIN_QUESTION_YEAR, next), maxYear: next }); }} /></label>
         </div>
       </section>
       {questionTypeSelect}
@@ -363,6 +465,7 @@ export default function QuestionBank() {
   );
   const [excludeIds, setExcludeIds] = useState("");
   const [validation, setValidation] = useState<string[]>([]);
+  const [copiedQuestionId, setCopiedQuestionId] = useState<string | null>(null);
   const bank = useQuestionBank();
   const [courses, setCourses] = useState<CourseOption[]>([]);
   const [coursesLoading, setCoursesLoading] = useState(true);
@@ -433,6 +536,22 @@ export default function QuestionBank() {
     setValidation([]);
     cookie.clear();
   };
+  const copyQuestionId = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(id);
+    } catch {
+      const input = document.createElement("textarea");
+      input.value = id;
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+    setCopiedQuestionId(id);
+    window.setTimeout(() => setCopiedQuestionId((current) => current === id ? null : current), 1400);
+  };
   const displayGrade: Record<string, string> = {
     SEVENTH: t("questionBank.grade.seventh"), EIGHTH: t("questionBank.grade.eighth"),
     NINTH: t("questionBank.grade.ninth"), TENTH: t("questionBank.grade.tenth"),
@@ -448,7 +567,19 @@ export default function QuestionBank() {
     TEXTBOOK: t("questionBank.source.textbook"), EXAM: t("questionBank.source.exam"),
     TEACHER_QUIZ: t("questionBank.source.teacherQuiz"),
   };
+  const askExportFontSize = () => {
+    const raw = window.prompt(t("questionBank.exportFontSize"), "12");
+    if (raw === null) return null;
+    const size = Number(raw);
+    if (!Number.isFinite(size) || size < 8 || size > 24) {
+      window.alert(t("questionBank.exportFontSizeError"));
+      return null;
+    }
+    return size;
+  };
   const exportToPdf = () => {
+    const fontSize = askExportFontSize();
+    if (fontSize === null) return;
     const results = Array.from(document.querySelectorAll<HTMLElement>(".qb .qb-results"));
     if (!results.length) return;
 
@@ -466,7 +597,11 @@ export default function QuestionBank() {
     const inlineStyles = Array.from(document.head.querySelectorAll("style"))
       .map((style) => style.outerHTML)
       .join("");
-    const resultMarkup = results.map((result) => result.outerHTML).join("");
+    const resultMarkup = results.map((result) => {
+      const copy = result.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll(".qb-question-id").forEach((id) => id.remove());
+      return copy.outerHTML;
+    }).join("");
     const printScript = `
       window.addEventListener("load", async () => {
         try {
@@ -495,9 +630,12 @@ export default function QuestionBank() {
             body { margin: 0; color: #17212b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .qb-print-root { width: 100%; height: auto; max-width: 980px; overflow: visible; padding: 0; margin: 0 auto; color: #17212b; }
             .qb-print-root > h1 { margin: 0 0 16px; font-size: 21px; }
-            .qb-print-root .qb-results { margin: 0 0 14px; break-inside: auto; }
+            .qb-print-root .qb-results { margin: 0 0 8px; break-inside: auto; }
             .qb-print-root .qb-results > h3 { break-after: avoid; }
-            .qb-print-root .qb-question { break-inside: avoid-page; box-shadow: none; background: #fff; }
+            .qb-print-root .qb-question, .qb-print-root .qb-question .md-message { font-size: ${fontSize}pt; }
+            .qb-print-root .qb-question { break-inside: avoid-page; box-shadow: none; background: #fff; margin: 6px 0; padding: 10px 12px; }
+            .qb-print-root .qb-question-id button { display: none; }
+            .qb-print-root .qb-question p { margin: 0.3em 0; line-height: 1.55; }
             .qb-print-root .qb-image { max-width: 100%; max-height: 360px; }
             .qb-print-root .katex-display { max-width: 100%; overflow: visible !important; }
             @media print { .qb-print-root { width: 100%; } }
@@ -513,8 +651,51 @@ export default function QuestionBank() {
       </html>`);
     printWindow.document.close();
   };
+  const exportToDocx = () => {
+    const fontSize = askExportFontSize();
+    if (fontSize === null) return;
+    const results = Array.from(document.querySelectorAll<HTMLElement>(".qb .qb-results"));
+    if (!results.length) return;
+    const lines = [t("questionBank.title")];
+    const textWithLatex = (element: HTMLElement) => {
+      const clone = element.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll("button").forEach((button) => button.remove());
+      clone.querySelectorAll(".katex").forEach((math) => {
+        const tex = math.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
+        if (tex) math.replaceWith(document.createTextNode(math.closest(".katex-display") ? `$$${tex}$$` : `$${tex}$`));
+      });
+      return (clone.innerText || clone.textContent || "").replace(/[ \t]+/g, " ").trim();
+    };
+    for (const result of results) {
+      const heading = result.querySelector<HTMLElement>(":scope > h3")?.innerText.trim();
+      if (heading) lines.push(heading);
+      for (const question of Array.from(result.querySelectorAll<HTMLElement>(":scope > .qb-question"))) {
+        const title = question.querySelector<HTMLElement>("h4")?.innerText.trim();
+        if (title) lines.push(title);
+        question.querySelectorAll<HTMLElement>(".md-message").forEach((content) => {
+          const text = textWithLatex(content);
+          if (text) lines.push(...text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
+        });
+        question.querySelectorAll<HTMLElement>(".qb-options > li").forEach((option, index) => {
+          const text = textWithLatex(option);
+          if (text) lines.push(`${index + 1}. ${text}`);
+        });
+        const metadata = Array.from(question.querySelectorAll<HTMLElement>("footer span")).map((item) => item.innerText.trim()).filter(Boolean);
+        if (metadata.length) lines.push(metadata.join(" · "));
+        lines.push("");
+      }
+    }
+    const blob = makeDocxBlob(lines, fontSize);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "question-bank.docx";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
   const exportActions = [
     { id: "pdf", label: t("questionBank.exportPdf"), onSelect: exportToPdf },
+    { id: "docx", label: t("questionBank.exportDocx"), onSelect: exportToDocx },
   ];
   return (
     <div className="qb" dir="rtl">
@@ -746,6 +927,12 @@ export default function QuestionBank() {
             return (
               question && (
                 <article className="qb-question" key={id}>
+                  {question.id && <div className="qb-question-id" dir="ltr">
+                    <span title={question.id}>{question.id.slice(0, 4)}...</span>
+                    <button type="button" onClick={() => void copyQuestionId(question.id!)} aria-label={t("questionBank.copyQuestionId")} title={copiedQuestionId === question.id ? t("questionBank.idCopied") : t("questionBank.copyQuestionId")}>
+                      {copiedQuestionId === question.id ? "✓" : t("questionBank.copyShort")}
+                    </button>
+                  </div>}
                   {question.title?.trim() && <h4>{question.title.trim()}</h4>}
                   {content && <MarkdownMessage content={content} />}
                   {question.assets?.map(

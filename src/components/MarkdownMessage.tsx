@@ -23,6 +23,44 @@ function toText(node: any): string {
   return (node.children || []).map(toText).join("");
 }
 
+function rehypeBidiIsolates(enabled: boolean) {
+  return (tree: any) => {
+    if (!enabled) return;
+    const latinRun = /[A-Za-z][A-Za-z0-9]*(?:[ \t]+[A-Za-z][A-Za-z0-9]*)*/g;
+    const walk = (parent: any, insideMath = false) => {
+      if (!Array.isArray(parent.children)) return;
+      const children: any[] = [];
+      for (const child of parent.children) {
+        const classes = child.properties?.className;
+        const isMath = insideMath || (Array.isArray(classes) && classes.includes("katex"));
+        if (child.type === "text" && !insideMath) {
+          let cursor = 0;
+          let found = false;
+          for (const match of child.value.matchAll(latinRun)) {
+            found = true;
+            const start = match.index ?? 0;
+            if (start > cursor) children.push({ type: "text", value: child.value.slice(cursor, start) });
+            children.push({
+              type: "element",
+              tagName: "span",
+              properties: { dir: "ltr" },
+              children: [{ type: "text", value: match[0] }],
+            });
+            cursor = start + match[0].length;
+          }
+          if (!found) children.push(child);
+          else if (cursor < child.value.length) children.push({ type: "text", value: child.value.slice(cursor) });
+        } else {
+          walk(child, isMath);
+          children.push(child);
+        }
+      }
+      parent.children = children;
+    };
+    walk(tree);
+  };
+}
+
 // اسم ستون را روی هر td می‌گذارد (برای کارت موبایل/تبلت)
 function rehypeTableLabels() {
   return (tree: any) => {
@@ -114,6 +152,7 @@ function TableWrap(props: any) {
 
 function MarkdownMessageBase({ content }: Props) {
   const normalized = React.useMemo(() => normalizeMath(content), [content]);
+  const hasRtl = /[\u0590-\u08ff]/.test(normalized);
 
   return (
       <div className="md-message" dir="auto">
@@ -121,6 +160,7 @@ function MarkdownMessageBase({ content }: Props) {
             remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
             rehypePlugins={[
               [rehypeKatex, { throwOnError: false, trust: false }],
+              [rehypeBidiIsolates, hasRtl],
               [rehypeHighlight, { ignoreMissing: true }],
               rehypeTableLabels,
             ]}

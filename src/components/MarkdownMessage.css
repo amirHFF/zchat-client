@@ -6,6 +6,10 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.md-message [dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
 .md-message > *:first-child {
   margin-top: 0;
 }
@@ -369,7 +373,28 @@
   direction: ltr;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 4px 0;
+  max-width: 100%;
+  padding: 4px 0 8px;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--teal) color-mix(in srgb, var(--teal) 14%, transparent);
+  cursor: grab;
+}
+.md-message .katex-display:active {
+  cursor: grabbing;
+}
+.md-message .katex-display::-webkit-scrollbar {
+  height: 5px;
+}
+.md-message .katex-display::-webkit-scrollbar-track {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--teal) 14%, transparent);
+}
+.md-message .katex-display::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: var(--teal);
 }
 
 /* ---------- Dark theme ---------- */

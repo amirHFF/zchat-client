@@ -219,6 +219,7 @@ export default function ChatPanel() {
     );
 
     if (!editor) return;
+    editor.dir = "auto";
 
     const handlePaste = (e: ClipboardEvent) => {
       e.preventDefault();
