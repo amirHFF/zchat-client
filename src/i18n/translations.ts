@@ -288,6 +288,8 @@ export const messages = {
   "questionBank.questionSource": { en: "Question source", fa: "منبع سوال" },
   "questionBank.chooseCodes": { en: "Choose codes", fa: "انتخاب کدها" },
   "questionBank.noOptions": { en: "No options found", fa: "گزینه‌ای پیدا نشد" },
+  "questionBank.loadingTopics": { en: "Loading topics…", fa: "در حال دریافت مباحث…" },
+  "questionBank.selectCourseFirst": { en: "Select a course first", fa: "ابتدا یک درس انتخاب کنید" },
   "questionBank.grade": { en: "Grade", fa: "پایه تحصیلی" },
   "questionBank.allGrades": { en: "All grades", fa: "همه پایه‌ها" },
   "questionBank.minDifficulty": { en: "Minimum difficulty", fa: "حداقل سختی" },

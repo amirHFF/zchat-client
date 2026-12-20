@@ -1,12 +1,14 @@
 import keycloak from "../auth/Keycloak";
 import type { SearchRequest, SearchResponse } from "../components/questionBankTypes";
 export type CourseOption = { id: number; code: string; faTitle: string | null; enTitle: string | null };
-export async function getCourseOptions(): Promise<CourseOption[]> {
-  const response = await fetch(`${import.meta.env.VITE_API_ORCHESTRATOR_URL}/basic-info/COURSE`, { headers: { Accept: "*/*", Authorization: `Bearer ${keycloak.token}` } });
+async function fetchBasicInfo(category: string): Promise<CourseOption[]> {
+  const response = await fetch(`${import.meta.env.VITE_API_ORCHESTRATOR_URL}/basic-info/${encodeURIComponent(category)}`, { headers: { Accept: "*/*", Authorization: `Bearer ${keycloak.token}` } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const result: CourseOption[] = await response.json();
   return Array.isArray(result) ? result.filter(item => typeof item.code === "string") : [];
 }
+export const getCourseOptions = (): Promise<CourseOption[]> => fetchBasicInfo("COURSE");
+export const getTopicOptions = (courseCode: string): Promise<CourseOption[]> => fetchBasicInfo(courseCode);
 export async function searchQuestions(body: SearchRequest): Promise<SearchResponse> {
   const compact = (value: unknown): unknown => {
     if (Array.isArray(value)) {
