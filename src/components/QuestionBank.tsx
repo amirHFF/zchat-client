@@ -75,6 +75,7 @@ function makeDocxBlob(lines: string[], fontSize: number): Blob {
     });
     let body = "";
     let cursor = 0;
+    // eslint-disable-next-line no-control-regex
     for (const match of text.matchAll(/\u0001M(\d+)\u0001/g)) {
       const start = match.index ?? cursor;
       if (start > cursor) body += `<w:r><w:rPr><w:rtl/><w:sz w:val="${fontSize * 2}"/></w:rPr><w:t xml:space="preserve">${xmlEscape(text.slice(cursor, start))}</w:t></w:r>`;
@@ -415,8 +416,8 @@ export function FilterForm({
         </div>
         <div className="qb-difficulty-scale"><span>1</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
         <div className="qb-difficulty-values">
-          <div><span>{t("questionBank.minDifficulty")}</span><b>{difficultyMin}</b></div>
-          <div><span>{t("questionBank.maxDifficulty")}</span><b>{difficultyMax}</b></div>
+          <label><span>{t("questionBank.minDifficulty")}</span><input aria-label={t("questionBank.minDifficulty")} type="number" min="1" max={difficultyMax} value={difficultyMin} onChange={(event) => { const next = Math.min(difficultyMax, Math.max(1, Number(event.target.value) || 1)); onChange({ ...value, minDifficulty: next }); }} /></label>
+          <label><span>{t("questionBank.maxDifficulty")}</span><input aria-label={t("questionBank.maxDifficulty")} type="number" min={difficultyMin} max="100" value={difficultyMax} onChange={(event) => { const next = Math.min(100, Math.max(difficultyMin, Number(event.target.value) || difficultyMin)); onChange({ ...value, maxDifficulty: next }); }} /></label>
         </div>
       </section>
       <section className="qb-difficulty qb-year-range qb-filter-year" aria-label={`${t("questionBank.fromYear")} / ${t("questionBank.toYear")}`}>
