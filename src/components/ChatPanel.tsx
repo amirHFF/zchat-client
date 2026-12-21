@@ -606,7 +606,7 @@ export default function ChatPanel() {
                 placeholder={t("chat.typeMessage")}
                 value={text}
                 onChange={setText}
-                sendOnReturnDisabled={false}
+                sendOnReturnDisabled={isMobileOrTablet}
                 onSend={(value, textContent, innerText) =>
                   sendDraft(innerText ?? textContent ?? value)
                 }
