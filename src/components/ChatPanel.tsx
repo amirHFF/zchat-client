@@ -48,7 +48,11 @@ import StopIcon from "@mui/icons-material/Stop";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import PauseIcon from "@mui/icons-material/Pause";
 import CloseIcon from "@mui/icons-material/Close";
+import GraphicEqIcon from "@mui/icons-material/GraphicEq";
 import { useVoiceTranscription } from "../hooks/useVoiceTranscription";
+
+// Loaded on demand so three.js stays out of the main chat bundle.
+const AudioOrbOverlay = React.lazy(() => import("../audio/AudioOrbOverlay"));
 
 const ocrErrorKeys: Record<OcrErrorCode, MessageKey> = {
   unsupportedImage: "chat.ocr.unsupportedImage",
@@ -101,6 +105,10 @@ export default function ChatPanel() {
   const [mathMode, setMathMode] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [attachmentDialogOpen, setAttachmentDialogOpen] = useState(false);
+  // Step 1 of the mic button: let the user pick how to record (transcribe vs.
+  // the voice orb). The orb itself opens as a full-screen overlay.
+  const [voiceMethodDialogOpen, setVoiceMethodDialogOpen] = useState(false);
+  const [voiceOrbOpen, setVoiceOrbOpen] = useState(false);
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<HTMLElement | null>(
     null,
   );
@@ -164,6 +172,8 @@ export default function ChatPanel() {
     setMathMode(false);
     setSelectedImage(null);
     setAttachmentDialogOpen(false);
+    setVoiceMethodDialogOpen(false);
+    setVoiceOrbOpen(false);
     setMoreMenuAnchor(null);
     setIsBookingSearchActive(false);
     setCameraError(null);
@@ -411,6 +421,25 @@ export default function ChatPanel() {
     closeMoreMenu();
   };
 
+  // Mic button opens a chooser first; the two methods below run the actual flow.
+  const openVoiceMethodDialog = () => {
+    if (voice.loading || ocrLoading || isWaitingForReply) return;
+    voice.setError("");
+    setVoiceMethodDialogOpen(true);
+  };
+
+  const closeVoiceMethodDialog = () => setVoiceMethodDialogOpen(false);
+
+  const startRecordingWithTranscription = () => {
+    setVoiceMethodDialogOpen(false);
+    void voice.toggle();
+  };
+
+  const openVoiceOrb = () => {
+    setVoiceMethodDialogOpen(false);
+    setVoiceOrbOpen(true);
+  };
+
   const closeAttachmentDialog = () => {
     if (ocrLoading) return;
     stopCamera();
@@ -622,7 +651,7 @@ export default function ChatPanel() {
                   .filter(Boolean)
                   .join(" ")}
             />}
-            <button type="button" className={`voice-record-button${voice.recording ? " voice-record-button--recording" : ""}`} aria-label={voice.recording ? "Stop recording" : "Record voice message"} title={voice.error || (voice.loading ? "Transcribing…" : voice.recording ? "Stop recording" : "Record voice message")} disabled={voice.loading || ocrLoading || isWaitingForReply} onClick={() => void voice.toggle()}>
+            <button type="button" className={`voice-record-button${voice.recording ? " voice-record-button--recording" : ""}`} aria-label={voice.recording ? "Stop recording" : "Record voice message"} title={voice.error || (voice.loading ? "Transcribing…" : voice.recording ? "Stop recording" : "Record voice message")} disabled={voice.loading || ocrLoading || isWaitingForReply} onClick={openVoiceMethodDialog}>
               {voice.loading ? <CircularProgress size={18} color="inherit" /> : voice.recording ? <StopIcon fontSize="small" /> : <MicIcon fontSize="small" />}
             </button>
             {(voice.recording || voice.previewUrl) && (
@@ -892,6 +921,58 @@ export default function ChatPanel() {
           </button>
         </DialogActions>
       </Dialog>
+      {/* Mic button step 1: pick between transcribing and the voice orb. */}
+      <Dialog
+        className="voice-method-dialog"
+        open={voiceMethodDialogOpen}
+        onClose={closeVoiceMethodDialog}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle className="ocr-dialog-title">
+          <span className="ocr-dialog-title__mark" aria-hidden="true" />
+          <span>
+            <strong>{t("chat.voice.chooseTitle")}</strong>
+            <small>{t("chat.voice.chooseHint")}</small>
+          </span>
+        </DialogTitle>
+        <DialogContent className="ocr-dialog-content">
+          <div className="voice-method-grid">
+            <button
+              type="button"
+              className="voice-method-card"
+              onClick={startRecordingWithTranscription}
+            >
+              <span className="voice-method-card__icon" aria-hidden="true">
+                <MicIcon fontSize="small" />
+              </span>
+              <strong>{t("chat.voice.method1.title")}</strong>
+              <small>{t("chat.voice.method1.hint")}</small>
+            </button>
+            <button
+              type="button"
+              className="voice-method-card"
+              onClick={openVoiceOrb}
+            >
+              <span className="voice-method-card__icon" aria-hidden="true">
+                <GraphicEqIcon fontSize="small" />
+              </span>
+              <strong>{t("chat.voice.method2.title")}</strong>
+              <small>{t("chat.voice.method2.hint")}</small>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {voiceOrbOpen && (
+        <React.Suspense fallback={null}>
+          <AudioOrbOverlay
+            title={t("chat.voice.orb.title")}
+            hint={t("chat.voice.orb.hint")}
+            closeLabel={t("chat.voice.orb.close")}
+            onClose={() => setVoiceOrbOpen(false)}
+          />
+        </React.Suspense>
+      )}
     </div>
   );
 }

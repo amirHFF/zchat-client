@@ -174,6 +174,39 @@ export const messages = {
     fa: "هر پیامی که می‌فرستید توکن بیشتری مصرف می‌کند.",
   },
   "chat.bookSearch.turnOff": { en: "Turn off", fa: "خاموش کن" },
+  "chat.voice.chooseTitle": {
+    en: "Choose a recording method",
+    fa: "روش ضبط را انتخاب کنید",
+  },
+  "chat.voice.chooseHint": {
+    en: "Pick how you want to capture your voice.",
+    fa: "انتخاب کنید صدای خود را چگونه ثبت کنید.",
+  },
+  "chat.voice.method1.title": {
+    en: "Record and transcribe",
+    fa: "ضبط و تبدیل به متن",
+  },
+  "chat.voice.method1.hint": {
+    en: "Record a voice message; it is turned into text you can edit before sending.",
+    fa: "صدا را ضبط کنید؛ به متن تبدیل می‌شود و پیش از ارسال می‌توانید ویرایش کنید.",
+  },
+  "chat.voice.method2.title": {
+    en: "Voice assistant",
+    fa: "دستیار صوتی",
+  },
+  "chat.voice.method2.hint": {
+    en: "Open the interactive voice orb.",
+    fa: "کره‌ی صوتی تعاملی را باز کنید.",
+  },
+  "chat.voice.orb.title": {
+    en: "Voice assistant",
+    fa: "دستیار صوتی",
+  },
+  "chat.voice.orb.hint": {
+    en: "Preview mode — not connected to a voice service yet.",
+    fa: "حالت پیش‌نمایش — هنوز به سرویس صوتی متصل نیست.",
+  },
+  "chat.voice.orb.close": { en: "Close", fa: "بستن" },
   "chat.ocr.attachImageAria": {
     en: "Attach image",
     fa: "پیوست تصویر",

@@ -1216,3 +1216,140 @@
 :root[data-color-theme="dark"] .chat-more-menu .MuiPaper-root {
   box-shadow: 0 24px 70px rgb(0 0 0 / 45%);
 }
+
+/* ---------- Voice recording method chooser ---------- */
+.voice-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.voice-method-card {
+  display: flex;
+  min-height: 148px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(160deg, var(--panel), var(--bg));
+  color: var(--navy);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.voice-method-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--teal) 55%, var(--line));
+  background: #f6fbfb;
+  box-shadow: 0 8px 20px rgb(21 103 105 / 9%);
+}
+
+.voice-method-card:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.voice-method-card strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.voice-method-card small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.voice-method-card__icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 2px;
+  border-radius: 9px;
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+:root[data-color-theme="dark"] .voice-method-card:hover {
+  background: color-mix(in srgb, var(--teal) 10%, var(--panel));
+  box-shadow: 0 8px 20px rgb(0 0 0 / 30%);
+}
+
+@media (max-width: 480px) {
+  .voice-method-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Voice orb overlay (method 2 preview) ---------- */
+.voice-orb-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #141c38 0%, #05060d 72%);
+  color: #cfd6ff;
+  direction: rtl;
+}
+
+.voice-orb-overlay__close {
+  appearance: none;
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  inset-inline-end: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgb(207 214 255 / 24%);
+  border-radius: 50%;
+  background: rgb(207 214 255 / 8%);
+  color: #cfd6ff;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.voice-orb-overlay__close:hover {
+  background: rgb(207 214 255 / 18%);
+  border-color: rgb(207 214 255 / 45%);
+}
+
+.voice-orb-overlay__close:focus-visible {
+  outline: 2px solid #71e8da;
+  outline-offset: 2px;
+}
+
+.voice-orb-overlay__stage {
+  display: grid;
+  place-items: center;
+}
+
+.voice-orb-overlay__caption {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+.voice-orb-overlay__caption strong {
+  font: 700 18px var(--font-body);
+}
+
+.voice-orb-overlay__caption span {
+  max-width: 320px;
+  color: rgb(207 214 255 / 65%);
+  font-size: 13px;
+  line-height: 1.5;
+}
