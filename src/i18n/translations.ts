@@ -203,10 +203,38 @@ export const messages = {
     fa: "دستیار صوتی",
   },
   "chat.voice.orb.hint": {
-    en: "Preview mode — not connected to a voice service yet.",
-    fa: "حالت پیش‌نمایش — هنوز به سرویس صوتی متصل نیست.",
+    en: "Press and hold the orb to speak, release to finish.",
+    fa: "برای صحبت، کره را نگه دارید و برای پایان رها کنید.",
   },
-  "chat.voice.orb.close": { en: "Close", fa: "بستن" },
+  "chat.voice.orb.close": { en: "Back", fa: "بازگشت" },
+  "chat.voice.orb.hold": {
+    en: "Keep holding…",
+    fa: "نگه دارید…",
+  },
+  "chat.voice.orb.starting": {
+    en: "Starting…",
+    fa: "در حال شروع…",
+  },
+  "chat.voice.orb.connecting": {
+    en: "Connecting…",
+    fa: "در حال اتصال…",
+  },
+  "chat.voice.orb.recording": {
+    en: "Recording… release to finish",
+    fa: "در حال ضبط… برای پایان رها کنید",
+  },
+  "chat.voice.orb.playing": {
+    en: "Playing the reply…",
+    fa: "در حال پخش پاسخ…",
+  },
+  "chat.voice.orb.unsupported": {
+    en: "Voice streaming is not supported in this browser.",
+    fa: "پخش زنده صدا در این مرورگر پشتیبانی نمی‌شود.",
+  },
+  "chat.voice.orb.error": {
+    en: "Voice connection failed. Tap the orb to try again.",
+    fa: "اتصال صوتی برقرار نشد. برای تلاش دوباره روی کره بزنید.",
+  },
   "chat.ocr.attachImageAria": {
     en: "Attach image",
     fa: "پیوست تصویر",
