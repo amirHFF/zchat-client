@@ -71,6 +71,12 @@ export class AudioStreamError extends Error {
 
 export interface AudioStreamClientOptions {
   url?: string;
+  /**
+   * Resolved at every connect instead of `url`, so a fresh access token can be
+   * attached to the handshake (JWTs expire; a static URL would keep a stale
+   * one after a reconnect). Takes precedence over `url`.
+   */
+  resolveUrl?: () => string;
   mimeType?: string;
   timesliceMs?: number;
   /** Close the WebSocket when recording stops. Default: false (socket is reused). */
@@ -80,6 +86,16 @@ export interface AudioStreamClientOptions {
   onError?: (error: AudioStreamError) => void;
   /** Any message coming back from the server (text or binary). */
   onMessage?: (data: unknown) => void;
+}
+
+/** Drops the query string (where the access token lives) from user-facing text. */
+function redactUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    return url.replace(/\?.*$/, "");
+  }
 }
 
 function mapMicrophoneError(error: unknown): AudioStreamError {
@@ -106,6 +122,7 @@ function mapMicrophoneError(error: unknown): AudioStreamError {
 
 export class AudioStreamClient {
   private readonly url: string;
+  private readonly resolveUrl?: () => string;
   private readonly mimeType: string;
   private readonly timesliceMs: number;
 
@@ -128,6 +145,7 @@ export class AudioStreamClient {
   constructor(options: AudioStreamClientOptions = {}) {
     this.options = options;
     this.url = options.url ?? DEFAULT_WS_URL;
+    this.resolveUrl = options.resolveUrl;
     this.mimeType = options.mimeType ?? DEFAULT_MIME_TYPE;
     this.timesliceMs = options.timesliceMs ?? DEFAULT_TIMESLICE_MS;
   }
@@ -183,7 +201,7 @@ export class AudioStreamClient {
       const ws = await this.ensureSocket();
       if (attempt !== this.attempt) return; // aborted while connecting
       if (ws.readyState !== WebSocket.OPEN) {
-        throw new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${this.url}.`);
+        throw new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${redactUrl(this.url)}.`);
       }
 
       ws.send(START_COMMAND);
@@ -278,8 +296,11 @@ export class AudioStreamClient {
   private ensureSocket(): Promise<WebSocket> {
     if (this.ws?.readyState === WebSocket.OPEN) return Promise.resolve(this.ws);
 
+    const url = this.resolveUrl?.() ?? this.url;
+    const displayUrl = redactUrl(url);
+
     return new Promise<WebSocket>((resolve, reject) => {
-      const ws = new WebSocket(this.url);
+      const ws = new WebSocket(url);
       // Deliver binary frames (server audio) as ArrayBuffer so chunks keep order.
       ws.binaryType = "arraybuffer";
       let opened = false;
@@ -307,13 +328,13 @@ export class AudioStreamClient {
       ws.onerror = () => {
         // A `close` event always follows; only the pre-open failure matters here.
         if (!opened) {
-          reject(new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${this.url}.`));
+          reject(new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${displayUrl}.`));
         }
       };
 
       ws.onclose = () => {
         if (!opened) {
-          reject(new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${this.url}.`));
+          reject(new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${displayUrl}.`));
         }
         if (this.ws !== ws) return; // an old / intentionally closed socket
         this.ws = null;

@@ -1,9 +1,27 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
+import keycloak from "../auth/Keycloak";
 import AudioOrb from "./AudioOrb";
+import { DEFAULT_WS_URL } from "./audioStreamClient";
 import { useAudioStream } from "./useAudioStream";
 import { useMp3StreamPlayer } from "./useMp3StreamPlayer";
 import { useT } from "../i18n/useT";
+
+/**
+ * Socket URL with the current Keycloak access token attached (`?access-token=`)
+ * — browsers cannot set an `Authorization` header on a WebSocket. Resolved at
+ * connect time, so a token refreshed since mount is picked up.
+ */
+function withAccessToken(baseUrl?: string): string {
+  const base = baseUrl ?? DEFAULT_WS_URL;
+  try {
+    const url = new URL(base);
+    if (keycloak.token) url.searchParams.set("access-token", keycloak.token);
+    return url.toString();
+  } catch {
+    return base;
+  }
+}
 
 /** The orb must be held this long before "<START>" is sent. */
 const HOLD_TO_START_MS = 1000;
@@ -40,6 +58,9 @@ export default function AudioOrbOverlay({
   const [holding, setHolding] = useState(false);
   const pressedRef = useRef(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Named (not inline) + memoised: the hook recreates the client if it changes.
+  const resolveUrl = useCallback(() => withAccessToken(wsUrl), [wsUrl]);
 
   // ── Streaming playback of the server's MP3 reply ────────────────────────
   const { isPlaying, player } = useMp3StreamPlayer();
@@ -86,7 +107,7 @@ export default function AudioOrbOverlay({
     start,
     stop,
     disconnect,
-  } = useAudioStream({ onMessage: handleMessage, url: wsUrl });
+  } = useAudioStream({ onMessage: handleMessage, resolveUrl });
 
   // 1. Connect to the WebSocket as soon as the overlay opens.
   useEffect(() => {

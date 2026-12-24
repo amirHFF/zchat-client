@@ -8,6 +8,8 @@ import {
 
 export interface UseAudioStreamOptions {
   url?: string;
+  /** Resolved at every connect (e.g. to attach a fresh access token). */
+  resolveUrl?: () => string;
   mimeType?: string;
   timesliceMs?: number;
   closeSocketOnStop?: boolean;
@@ -16,7 +18,7 @@ export interface UseAudioStreamOptions {
 }
 
 export function useAudioStream(options: UseAudioStreamOptions = {}) {
-  const { url, mimeType, timesliceMs, closeSocketOnStop } = options;
+  const { url, resolveUrl, mimeType, timesliceMs, closeSocketOnStop } = options;
 
   const [status, setStatus] = useState<AudioStreamStatus>("idle");
   const [socketStatus, setSocketStatus] = useState<SocketStatus>("disconnected");
@@ -35,6 +37,7 @@ export function useAudioStream(options: UseAudioStreamOptions = {}) {
   useEffect(() => {
     const client = new AudioStreamClient({
       url,
+      resolveUrl,
       mimeType,
       timesliceMs,
       closeSocketOnStop,
@@ -49,7 +52,7 @@ export function useAudioStream(options: UseAudioStreamOptions = {}) {
       client.dispose();
       clientRef.current = null;
     };
-  }, [url, mimeType, timesliceMs, closeSocketOnStop]);
+  }, [url, resolveUrl, mimeType, timesliceMs, closeSocketOnStop]);
 
   const connect = useCallback(async () => {
     await clientRef.current?.connect();
