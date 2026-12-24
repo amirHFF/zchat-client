@@ -26,7 +26,7 @@ import IconButton from "@mui/material/IconButton";
 import { useChatStore } from "../chatStore/ChatStore";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { NewConversationTab } from "./NewConversation";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { formatConversationTime } from "../utils/formatTimestamp";
 import { enterMobileChatHistory } from "../utils/mobileChatHistory";
 import type { ConversationModel } from "../model/ConversationModel";
@@ -35,6 +35,7 @@ import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import { toBareJid, usePresenceStore } from "../chatStore/PresenceStore.ts";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { OrchestratorRestClient } from "../restClient/OrchestratorRestClient";
 import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
 
@@ -76,12 +77,17 @@ export default function ConversationListPanel({
   const addSubConversationToStore = useChatStore(
     (state) => state.addSubConversation,
   );
-  const [expandedBots, setExpandedBots] = useState<Record<string, boolean>>({});
   const [expandedCategories, setExpandedCategories] = useState({
     bots: true,
     users: true,
   });
-  const [loadingBots, setLoadingBots] = useState<Record<string, boolean>>({});
+  const [drilldownBot, setDrilldownBot] = useState<ConversationModel | null>(null);
+  const [openingBotHash, setOpeningBotHash] = useState<string | null>(null);
+  const openingBotHashesRef = useRef(new Set<string>());
+  const openRequestIdRef = useRef(0);
+  const createdEmptySubConversationsRef = useRef(
+    new Map<string, ConversationModel>(),
+  );
   const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const [subConversationParent, setSubConversationParent] = useState<
     string | null
@@ -100,6 +106,9 @@ export default function ConversationListPanel({
   const userConversations = conversations
     .filter((conversation) => !isBotConversation(conversation))
     .filter(matchesSearch);
+  const drilldownSubConversations = drilldownBot
+    ? (subConversations[drilldownBot.hash] ?? []).filter(matchesSearch)
+    : [];
 
   const onlineMap = usePresenceStore((s) => s.online);
   const setPresence = usePresenceStore((s) => s.setPresence);
@@ -187,20 +196,54 @@ export default function ConversationListPanel({
       setMessages(messages);
   };
 
-  const toggleBot = async (conversation: ConversationModel) => {
+  const openBot = async (
+    conversation: ConversationModel,
+    createWhenEmpty = true,
+  ) => {
     const parentHash = conversation.hash;
-    const expand = !expandedBots[parentHash];
-    setExpandedBots((state) => ({ ...state, [parentHash]: expand }));
-    if (
-      !expand ||
-      Object.prototype.hasOwnProperty.call(subConversations, parentHash)
-    )
-      return;
-    setLoadingBots((state) => ({ ...state, [parentHash]: true }));
-    const items =
-      await OrchestratorRestClient.fetchSubConversations(parentHash);
-    setSubConversations(parentHash, items);
-    setLoadingBots((state) => ({ ...state, [parentHash]: false }));
+    if (!parentHash || openingBotHashesRef.current.has(parentHash)) return;
+
+    const requestId = ++openRequestIdRef.current;
+    openingBotHashesRef.current.add(parentHash);
+    setOpeningBotHash(parentHash);
+    try {
+      let items = await OrchestratorRestClient.fetchSubConversations(parentHash);
+      if (requestId !== openRequestIdRef.current) return;
+
+      if (!items.length && createWhenEmpty) {
+        let created = createdEmptySubConversationsRef.current.get(parentHash);
+        if (!created) {
+          created = await OrchestratorRestClient.addSubConversation(
+            parentHash,
+            t("sidebar.newChat"),
+          );
+          createdEmptySubConversationsRef.current.set(parentHash, created);
+          setSubConversations(parentHash, [created]);
+        }
+        if (requestId !== openRequestIdRef.current) return;
+        const refreshedItems = await OrchestratorRestClient.fetchSubConversations(parentHash);
+        if (requestId !== openRequestIdRef.current) return;
+        items = refreshedItems.length ? refreshedItems : [created];
+      }
+
+      setSubConversations(parentHash, items);
+      setDrilldownBot(conversation);
+      if (items[0]) void selectSubConversation(items[0], true);
+    } catch (error) {
+      if (requestId === openRequestIdRef.current) {
+        console.error("Error opening bot conversations:", error);
+        window.alert(String(error));
+      }
+    } finally {
+      openingBotHashesRef.current.delete(parentHash);
+      if (requestId === openRequestIdRef.current) setOpeningBotHash(null);
+    }
+  };
+
+  const returnToBotList = () => {
+    openRequestIdRef.current += 1;
+    setOpeningBotHash(null);
+    setDrilldownBot(null);
   };
 
   const createSubConversation = async (
@@ -243,9 +286,9 @@ export default function ConversationListPanel({
       const parent = useChatStore
         .getState()
         .conversations.find((c) => c.hash === parentHash);
-      // Load the bot's chats before adding one, so the load cannot
-      // overwrite the new chat in the list.
-      if (parent && !expandedBots[parentHash]) await toggleBot(parent);
+      // Load the bot's chats before opening the existing title dialog. This
+      // flow is user initiated and must not auto-create a second chat.
+      if (parent) await openBot(parent, false);
       openSubConversationDialog(parentHash);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -284,104 +327,51 @@ export default function ConversationListPanel({
   };
 
   const renderBotConversation = (conversation: ConversationModel) => (
-    <React.Fragment key={conversation.hash || conversation.targetJid}>
-      <Conversation
-        className={`bot-conversation${selectedConversation?.parentHash === conversation.hash ? " bot-parent-active" : ""}`}
-        name={
-          <>
-            <span className="bot-conversation-name">
-              {conversation.title || conversation.targetJid}
-            </span>
-            <span className="bot-expand-icon" aria-hidden="true">
-              {expandedBots[conversation.hash] ? (
-                <KeyboardArrowDownIcon fontSize="small" />
-              ) : (
-                <KeyboardArrowRightIcon
-                  className="bot-expand-icon__right"
-                  fontSize="small"
-                />
-              )}
-            </span>
-          </>
-        }
-        // info={conversation.lastMessage || t("sidebar.noMessages")}
-        info={
-          <span className="bot-conversation-count">
-            <span className="bot-conversation-count__icon" aria-hidden="true" />
-            {Object.prototype.hasOwnProperty.call(
-              subConversations,
-              conversation.hash,
-            )
-              ? subConversations[conversation.hash].length > 0
-                ? t("sidebar.conversationCount", {
-                    count: subConversations[conversation.hash].length,
-                  })
-                : t("sidebar.startNewConversationHint")
-              : t("sidebar.conversationsLabel")}
+    <Conversation
+      key={conversation.hash || conversation.targetJid}
+      className="bot-conversation"
+      name={
+        <>
+          <span className="bot-conversation-name">
+            {conversation.title || conversation.targetJid}
           </span>
-        }
-        active={
-          selectedConversation?.hash === conversation.hash ||
-          Boolean(selectedConversation?.parentHash === conversation.hash)
-        }
-        onClick={() => void toggleBot(conversation)}
-      >
-        <UserAvatar
-          as={Avatar}
-          variant="bot"
-          name={conversation.title}
-          online={isOnline(conversation.targetJid)}
-        />
-      </Conversation>
-      {expandedBots[conversation.hash] && (
-        <div className="bot-sub-list">
-          <button
-            className="bot-sub-create"
-            disabled={creatingFor === conversation.hash}
-            onClick={() => openSubConversationDialog(conversation.hash)}
-          >
-            <AddIcon fontSize="small" /> {t("sidebar.newChat")}
-          </button>
-          {loadingBots[conversation.hash] ? (
-            <div className="bot-sub-empty">{t("sidebar.loadingChats")}</div>
-          ) : null}
-          {!loadingBots[conversation.hash] &&
-          !subConversations[conversation.hash]?.length ? (
-            <div className="bot-sub-empty">
-              {t("sidebar.noSubConversations")}
-            </div>
-          ) : null}
-          {subConversations[conversation.hash]?.map((sub) => (
-            <button
-              key={sub.hash}
-              className={`bot-sub-item${selectedConversation?.hash === sub.hash ? " active" : ""}`}
-              onClick={() => void selectSubConversation(sub, true)}
-            >
-              <span className="bot-sub-title">
-                {sub.title || t("sidebar.newChat")}
-              </span>
-              <span className="bot-sub-message">
-                {(sub.lastMessage || "")
-                  .replaceAll("#", "")
-                  .replaceAll("*", "")
-                  .replaceAll("_", "")
-                  .replaceAll("`", "")
-                  .replaceAll("~", "")
-                  .replaceAll(">", "")
-                  .replaceAll("[", "")
-                  .replaceAll("]", "")
-                  .replaceAll("(", "")
-                  .replaceAll(")", "")
-                  .replaceAll("!", "")
-                  .replaceAll("|", "")
-                  .replace(/\s+/g, " ")
-                  .trim() || t("sidebar.noMessages")}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </React.Fragment>
+          <span className="bot-expand-icon" aria-hidden="true">
+            {openingBotHash === conversation.hash ? (
+              <span className="bot-open-loading" />
+            ) : (
+              <KeyboardArrowRightIcon
+                className="bot-expand-icon__right"
+                fontSize="small"
+              />
+            )}
+          </span>
+        </>
+      }
+      info={
+        <span className="bot-conversation-count">
+          <span className="bot-conversation-count__icon" aria-hidden="true" />
+          {openingBotHash === conversation.hash
+            ? t("sidebar.loadingChats")
+            : Object.prototype.hasOwnProperty.call(
+                  subConversations,
+                  conversation.hash,
+                ) && subConversations[conversation.hash].length > 0
+              ? t("sidebar.conversationCount", {
+                  count: subConversations[conversation.hash].length,
+                })
+              : t("sidebar.conversationsLabel")}
+        </span>
+      }
+      active={Boolean(drilldownBot?.hash === conversation.hash)}
+      onClick={() => void openBot(conversation)}
+    >
+      <UserAvatar
+        as={Avatar}
+        variant="bot"
+        name={conversation.title}
+        online={isOnline(conversation.targetJid)}
+      />
+    </Conversation>
   );
 
   const renderUserConversation = (conversation: ConversationModel) => (
@@ -431,6 +421,69 @@ export default function ConversationListPanel({
       />
 
       <ConversationList>
+        {drilldownBot ? (
+          <>
+            <div className="bot-drilldown-header">
+              <IconButton
+                size="small"
+                aria-label={t("sidebar.back")}
+                title={t("sidebar.back")}
+                onClick={returnToBotList}
+              >
+                <ArrowBackIcon fontSize="small" />
+              </IconButton>
+              <span className="bot-drilldown-title">
+                {drilldownBot.title || drilldownBot.targetJid}
+              </span>
+            </div>
+            <div className="bot-drilldown-list">
+              <button
+                className="bot-sub-create"
+                disabled={creatingFor === drilldownBot.hash}
+                onClick={() => openSubConversationDialog(drilldownBot.hash)}
+              >
+                <AddIcon fontSize="small" /> {t("sidebar.newChat")}
+              </button>
+              {drilldownSubConversations.length ? (
+                drilldownSubConversations.map((sub) => (
+                    <button
+                      key={sub.hash}
+                      className={`bot-sub-item${selectedConversation?.hash === sub.hash ? " active" : ""}`}
+                      onClick={() => void selectSubConversation(sub, true)}
+                    >
+                      <span className="bot-sub-title">
+                        {sub.title || t("sidebar.newChat")}
+                      </span>
+                      <span className="bot-sub-message">
+                        {(sub.lastMessage || "")
+                          .replaceAll("#", "")
+                          .replaceAll("*", "")
+                          .replaceAll("_", "")
+                          .replaceAll("`", "")
+                          .replaceAll("~", "")
+                          .replaceAll(">", "")
+                          .replaceAll("[", "")
+                          .replaceAll("]", "")
+                          .replaceAll("(", "")
+                          .replaceAll(")", "")
+                          .replaceAll("!", "")
+                          .replaceAll("|", "")
+                          .replace(/\s+/g, " ")
+                          .trim() || t("sidebar.noMessages")}
+                      </span>
+                    </button>
+                  ))
+              ) : (
+                <div className="bot-sub-empty">
+                  {normalizedQuery
+                    ? t("sidebar.noSearchResults")
+                    : t("sidebar.noSubConversations")}
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
         <section className="conversation-category">
           <button
             type="button"
@@ -514,6 +567,8 @@ export default function ConversationListPanel({
             </div>
           )}
         </section>
+          </>
+        )}
       </ConversationList>
 
       <div className="sidebar-footer">

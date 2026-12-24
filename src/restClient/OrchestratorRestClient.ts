@@ -26,35 +26,30 @@ export class OrchestratorRestClient {
   static async fetchSubConversations(
     parentHash: string,
   ): Promise<ConversationModel[]> {
-    try {
-      const response = await fetch(
-        `${orchestratorUrl}/conversations/sub/${encodeURIComponent(parentHash)}`,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${keycloak.token}`,
-          },
+    const response = await fetch(
+      `${orchestratorUrl}/conversations/sub/${encodeURIComponent(parentHash)}`,
+      {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${keycloak.token}`,
         },
-      );
-      if (!response.ok)
-        throw new Error(`HTTP error! status: ${response.status}`);
-      const items: SubConversationResponse[] = await response.json();
-      return items.map((item) => ({
-        hash: item.hash,
-        parentHash: item.parentHash,
-        title: item.title,
-        lastMessage: item.lastMessage,
-        lastMessageTime: "",
-        conversationType: item.conversationType,
-        participants: item.participants,
-        jid: "",
-        targetJid: item.participants.find((p) => p.startsWith("bot-")) ?? "",
-      }));
-    } catch (error) {
-      console.error("Error fetching sub-conversations:", error);
-      return [];
-    }
+      },
+    );
+    if (!response.ok)
+      throw new Error(`HTTP error! status: ${response.status}`);
+    const items: SubConversationResponse[] = await response.json();
+    return items.map((item) => ({
+      hash: item.hash,
+      parentHash: item.parentHash,
+      title: item.title,
+      lastMessage: item.lastMessage,
+      lastMessageTime: "",
+      conversationType: item.conversationType,
+      participants: item.participants,
+      jid: "",
+      targetJid: item.participants.find((p) => p.startsWith("bot-")) ?? "",
+    }));
   }
 
   static async addSubConversation(

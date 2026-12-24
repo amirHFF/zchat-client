@@ -63,6 +63,7 @@ export const messages = {
     fa: "گفتگویی مطابقی پیدا نشد",
   },
   "sidebar.newChat": { en: "New chat", fa: "گفت‌وگوی جدید" },
+  "sidebar.back": { en: "Back to bots", fa: "بازگشت به بات‌ها" },
   "sidebar.enterChatTitle": {
     en: "Enter a title for this chat",
     fa: "عنوان گفت‌وگو را وارد کنید",

@@ -393,6 +393,44 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.bot-open-loading {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: bot-open-spin 700ms linear infinite;
+}
+@keyframes bot-open-spin {
+  to { transform: rotate(360deg); }
+}
+.bot-drilldown-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.bot-drilldown-header .MuiIconButton-root {
+  flex: 0 0 auto;
+  color: var(--navy);
+}
+.bot-drilldown-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--navy);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bot-drilldown-list {
+  padding: 6px 12px 10px;
+}
 .cs-conversation.bot-parent-active {
   background: color-mix(in srgb, var(--teal-soft) 55%, var(--panel)) !important;
   border-inline-end: 2px solid color-mix(in srgb, var(--teal) 45%, var(--panel)) !important;
