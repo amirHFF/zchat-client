@@ -20,6 +20,7 @@ import {
   CircularProgress,
   Checkbox,
   FormControlLabel,
+  Alert,
 } from "@mui/material";
 import React from "react";
 import type { ChatBot } from "../model/ChatBot";
@@ -27,6 +28,9 @@ import type { UserProfile } from "../model/UserProfile";
 import { OrchestratorRestClient } from "../restClient/OrchestratorRestClient";
 import { useLanguageStore } from "../i18n/languageStore";
 import { useT } from "../i18n/useT";
+import { useChatStore } from "../chatStore/ChatStore";
+import { getBotId, isBotConversation } from "../utils/botConversation";
+import { toBareJid } from "../chatStore/PresenceStore";
 
 /** 0 = new user conversation, 1 = new bot conversation */
 export type NewConversationTab = 0 | 1;
@@ -79,6 +83,7 @@ export default function NewConversation({
   const [participationCode, setParticipationCode] = useState("");
   const [hasParticipationCode, setHasParticipationCode] = useState(false);
   const [bots, setBots] = useState<ChatBot[]>([]);
+  const conversations = useChatStore((state) => state.conversations);
   const isMobile = useMediaQuery("(max-width:640px)", { noSsr: true });
   const [hoveredBot, setHoveredBot] = useState<ChatBot | null>(null);
   const searchRequestRef = useRef(0);
@@ -207,7 +212,7 @@ export default function NewConversation({
   }
 
   function confirmAddBot() {
-    if (!pendingBot) return;
+    if (!pendingBot || pendingBotAlreadyAdded) return;
 
     onCreateBotConversation(
       pendingBot.botID,
@@ -225,6 +230,15 @@ export default function NewConversation({
   const visibleBots = appliedBotQuery
     ? bots.filter((bot) => botMatchesQuery(bot, appliedBotQuery))
     : bots;
+  const pendingBotAlreadyAdded = Boolean(
+    pendingBot &&
+    conversations.some(
+      (conversation) =>
+        isBotConversation(conversation) &&
+        toBareJid(getBotId(conversation) ?? conversation.targetJid) ===
+          toBareJid(pendingBot.botID),
+    ),
+  );
 
   return (
     <>
@@ -694,6 +708,11 @@ export default function NewConversation({
           {t("newConversation.addBotTitle")}
         </DialogTitle>
         <DialogContent>
+          {pendingBotAlreadyAdded ? (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t("newConversation.botAlreadyAdded")}
+            </Alert>
+          ) : null}
           <Typography
             variant="body2"
             sx={{ color: "var(--text-secondary)", mb: 2 }}
@@ -751,6 +770,7 @@ export default function NewConversation({
           <Button
             variant="contained"
             onClick={confirmAddBot}
+            disabled={pendingBotAlreadyAdded}
             sx={{ textTransform: "none" }}
           >
             {t("newConversation.add")}

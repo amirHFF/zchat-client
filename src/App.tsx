@@ -16,6 +16,8 @@ import type { ConversationModel } from "./model/ConversationModel";
 import { SimorghLoader } from "./components/loading/SimorghLoader";
 import ConversationListPanel from "./components/ConversationListPanel";
 import { OrchestratorRestClient } from "./restClient/OrchestratorRestClient";
+import { getBotId, isBotConversation } from "./utils/botConversation";
+import { toBareJid } from "./chatStore/PresenceStore";
 import {
   enterMobileChatHistory,
   isMobileChatHistoryEntry,
@@ -138,6 +140,19 @@ export default function App() {
   // there are not saved in any conversation. Add the bot to the list and let
   // the sidebar ask for a new chat with its existing "New chat" flow.
   async function addCreatedBot(botId: string, botParticipationCode: string) {
+    const alreadyAdded = useChatStore
+      .getState()
+      .conversations.some(
+        (conversation) =>
+          isBotConversation(conversation) &&
+          toBareJid(getBotId(conversation) ?? conversation.targetJid) ===
+            toBareJid(botId),
+      );
+    if (alreadyAdded) {
+      window.alert(t("newConversation.botAlreadyAdded"));
+      return;
+    }
+
     setCreatingConversation(true);
     try {
       const currentJid = keycloak.tokenParsed?.preferred_username;
