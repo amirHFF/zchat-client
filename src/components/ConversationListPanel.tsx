@@ -228,7 +228,6 @@ export default function ConversationListPanel({
 
       setSubConversations(parentHash, items);
       setDrilldownBot(conversation);
-      if (items[0]) void selectSubConversation(items[0], true);
     } catch (error) {
       if (requestId === openRequestIdRef.current) {
         console.error("Error opening bot conversations:", error);
