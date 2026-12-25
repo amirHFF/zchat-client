@@ -58,9 +58,9 @@ export function useAudioStream(options: UseAudioStreamOptions = {}) {
     await clientRef.current?.connect();
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (conversationId?: string) => {
     setError(null);
-    await clientRef.current?.start();
+    await clientRef.current?.start(conversationId);
   }, []);
 
   const stop = useCallback(async () => {

@@ -6,7 +6,8 @@
  * No PCM / Base64 / WAV conversion happens anywhere.
  *
  * Protocol (text control frames are plain strings):
- *   1. text   "START"   – client asks the server to open a capture session
+ *   1. text   "START:<conversationId>" – client asks the server to open a
+ *      capture session bound to that conversation (a bare "START" also works)
  *   2. text   "STARTED" – server acknowledges; client now opens the mic and
  *      binary one Blob per MediaRecorder chunk (~250 ms each), in order
  *   3. text   "STOP"    – sent after the final dataavailable event
@@ -180,11 +181,15 @@ export class AudioStreamClient {
   }
 
   /**
-   * Opens a streaming session: sends "START" and waits for the server's
-   * "STARTED" acknowledgement. The microphone is only opened after the
+   * Opens a streaming session: sends "START:<conversationId>" and waits for the
+   * server's "STARTED" acknowledgement. The microphone is only opened after the
    * server accepts, so no audio is captured before that.
+   *
+   * @param conversationId conversation the utterance belongs to; the server
+   * binds it to this connection and uses it for the AI call. Omitted → a bare
+   * "START" and the server's per-connection fallback.
    */
-  async start(): Promise<void> {
+  async start(conversationId?: string): Promise<void> {
     if (this.disposed || this.status !== "idle") return;
 
     const attempt = ++this.attempt;
@@ -204,7 +209,7 @@ export class AudioStreamClient {
         throw new AudioStreamError("SOCKET_ERROR", `Cannot connect to ${redactUrl(this.url)}.`);
       }
 
-      ws.send(START_COMMAND);
+      ws.send(conversationId ? `${START_COMMAND}:${conversationId}` : START_COMMAND);
       this.sessionOpen = true;
       this.setStatus("requesting");
       this.startAckTimer(attempt);

@@ -28,7 +28,7 @@ export default function AudioRecorderPanel() {
         Recorder: {status} · Socket: {socketStatus}
       </div>
 
-      <button onClick={isRecording ? stop : start} disabled={busy}>
+      <button onClick={() => void (isRecording ? stop() : start())} disabled={busy}>
         {isRecording ? "Stop recording" : "Start recording"}
       </button>
 

@@ -33,6 +33,8 @@ interface AudioOrbOverlayProps {
   onClose: () => void;
   /** Optional override for the audio WebSocket URL (defaults to the client's). */
   wsUrl?: string;
+  /** Conversation the utterance belongs to; sent to the server as `START:<id>`. */
+  conversationId?: string;
 }
 
 /**
@@ -53,6 +55,7 @@ export default function AudioOrbOverlay({
   closeLabel,
   onClose,
   wsUrl,
+  conversationId,
 }: AudioOrbOverlayProps) {
   const t = useT();
   const [holding, setHolding] = useState(false);
@@ -134,9 +137,9 @@ export default function AudioOrbOverlay({
     holdTimerRef.current = setTimeout(() => {
       holdTimerRef.current = null;
       if (!pressedRef.current) return;
-      void start();
+      void start(conversationId);
     }, HOLD_TO_START_MS);
-  }, [clearHoldTimer, isSupported, player, start]);
+  }, [clearHoldTimer, conversationId, isSupported, player, start]);
 
   const endHold = useCallback(() => {
     if (!pressedRef.current) return;

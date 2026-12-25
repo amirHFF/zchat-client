@@ -151,6 +151,10 @@ export default function ChatPanel() {
   const conversationKey = conversation
     ? `${conversation.hash ?? ""}::${conversation.targetJid}`
     : "";
+  // همان شناسه‌ای که پیام‌ها با آن ثبت می‌شوند؛ به عنوان conversationId به ویس اورب داده می‌شود.
+  const conversationId = conversation
+    ? conversation.hash || conversation.targetJid
+    : undefined;
   const discardVoice = voice.discard;
 
   useEffect(() => {
@@ -970,6 +974,7 @@ export default function ChatPanel() {
             hint={t("chat.voice.orb.hint")}
             closeLabel={t("chat.voice.orb.close")}
             onClose={() => setVoiceOrbOpen(false)}
+            conversationId={conversationId}
           />
         </React.Suspense>
       )}
