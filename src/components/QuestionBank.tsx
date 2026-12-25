@@ -631,8 +631,7 @@ export default function QuestionBank() {
     return size;
   };
   const exportToPdf = () => {
-    const fontSize = askExportFontSize();
-    if (fontSize === null) return;
+    const fontSize = 10;
     const results = Array.from(document.querySelectorAll<HTMLElement>(".qb .qb-results"));
     if (!results.length) return;
 
@@ -678,18 +677,23 @@ export default function QuestionBank() {
           <title>${escapeHtml(t("questionBank.title"))}</title>
           ${stylesheets}${inlineStyles}
           <style>
-            @page { size: A4; margin: 14mm; }
+            @page { size: A4; margin: 8mm; }
             html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
             body { margin: 0; color: #17212b; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .qb-print-root { width: 100%; height: auto; max-width: 980px; overflow: visible; padding: 0; margin: 0 auto; color: #17212b; }
-            .qb-print-root > h1 { margin: 0 0 16px; font-size: 21px; }
-            .qb-print-root .qb-results { margin: 0 0 8px; break-inside: auto; }
-            .qb-print-root .qb-results > h3 { break-after: avoid; }
+            .qb-print-root > h1 { margin: 0 0 8px; font-size: 16px; }
+            .qb-print-root .qb-results { margin: 0 0 3px; break-inside: auto; }
+            .qb-print-root .qb-results > h3 { margin: 5px 0 4px; padding-bottom: 3px; break-after: avoid; }
             .qb-print-root .qb-question, .qb-print-root .qb-question .md-message { font-size: ${fontSize}pt; }
-            .qb-print-root .qb-question { break-inside: avoid-page; box-shadow: none; background: #fff; margin: 6px 0; padding: 10px 12px; }
+            .qb-print-root .qb-question { box-sizing: border-box; break-inside: auto; page-break-inside: auto; box-shadow: none; background: #fff; margin: 3px 0; padding: 6px 8px; border-radius: 6px; }
+            .qb-print-root .qb-question h4 { margin: 0 0 4px; font-size: 10.5pt; }
             .qb-print-root .qb-question-id button { display: none; }
-            .qb-print-root .qb-question p { margin: 0.3em 0; line-height: 1.55; }
-            .qb-print-root .qb-image { max-width: 100%; max-height: 360px; }
+            .qb-print-root .qb-question p { margin: 0.15em 0; line-height: 1.3; }
+            .qb-print-root .qb-options { gap: 3px; margin: 4px 0; padding-inline-start: 18px; }
+            .qb-print-root .qb-options li { padding: 4px 7px; line-height: 1.3; }
+            .qb-print-root .qb-question footer { gap: 4px; margin-top: 6px; }
+            .qb-print-root .qb-question footer span { padding: 2px 6px; font-size: 9pt; }
+            .qb-print-root .qb-image { max-width: 100%; max-height: 240px; margin: 5px 0; }
             .qb-print-root .katex-display { max-width: 100%; overflow: visible !important; }
             @media print { .qb-print-root { width: 100%; } }
           </style>
